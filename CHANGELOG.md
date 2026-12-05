@@ -9,6 +9,10 @@ e a _patch_ só com correções.
 
 ## [Não lançado]
 
+### Documentação
+
+- Guia de deploy: seção "Memória ao servir arquivos", que explica por que o RSS sobe a um teto com muitos downloads simultâneos (o V8 troca memória por vazão) e como limitá-lo com `--max-semi-space-size`, com a medição.
+
 ## [0.19.2] - 2026-12-04
 
 ### Documentação
