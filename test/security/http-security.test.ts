@@ -146,7 +146,7 @@ describe('S-01 · CORS', () => {
   });
 
   it("rejeita origin '*' com credentials na criação", () => {
-    assert.throws(() => cors({ origin: '*', credentials: true }), /cannot be combined/);
+    assert.throws(() => cors({ origin: '*', credentials: true }), /cannot be combined.*List the allowed origins/);
   });
 
   it("origin '*' responde com * e sem Vary", async () => {
@@ -267,5 +267,40 @@ describe('B-04 · timer', () => {
     }
     assert.throws(() => new T().boom(), /x/);
     assert.equal(measured.length, 1);
+  });
+});
+
+describe('F-50 · CSP do preset web por grupo', () => {
+  const web = "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+
+  @Router('/site')
+  class Site {
+    @Get('/home') home() {
+      return { ok: true };
+    }
+  }
+
+  it("o app 'api' mantém default-src 'none' fora do grupo e um middleware de grupo troca a CSP", async () => {
+    const app = createApp().mount(Api);
+    app.group(
+      {
+        middlewares: [
+          (ctx, next) => {
+            ctx.header('Content-Security-Policy', web);
+            return next();
+          },
+        ],
+      },
+      (g) => g.mount(Site),
+    );
+    const fora = await app.inject('/api/data');
+    assert.equal(fora.headers['content-security-policy'], "default-src 'none'; frame-ancestors 'none'");
+    const dentro = await app.inject('/site/home');
+    assert.equal(dentro.headers['content-security-policy'], web);
+  });
+
+  it("securityHeaders: 'web' emite a CSP web no app inteiro", async () => {
+    const r = await createApp({ securityHeaders: 'web' }).mount(Api).inject('/api/data');
+    assert.equal(r.headers['content-security-policy'], web);
   });
 });

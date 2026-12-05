@@ -32,3 +32,9 @@ SPECS/
 docs/.vitepress/cache/
 docs/.vitepress/dist/
 docs/referencia/api/
+
+# Ignorando pastas para AI reduzindo propagação
+.claude
+CLAUDE.md
+.opencode
+AGENTS.md

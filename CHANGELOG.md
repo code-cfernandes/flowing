@@ -9,8 +9,12 @@ e a _patch_ só com correções.
 
 ## [Não lançado]
 
+## [0.19.2] - 2026-12-04
+
 ### Documentação
 
+- **Guia "Vindo do Express":** nova seção "Diferenças de comportamento" com `cors()` recusando `origin: '*'` com credenciais, `app.static()` com pasta inexistente, CSP padrão (`api`) em páginas HTML (preset `web` e troca por middleware de grupo) e o parser de formulários `application/x-www-form-urlencoded`, que ganhou a linha `express.urlencoded()` na tabela.
+- **Exemplo `examples/form-urlencoded/`:** parser urlencoded que preserva chaves repetidas e descarta `__proto__`, `constructor` e `prototype`, com testes. O exemplo de `Formatos de entrada` deixa de perder chaves repetidas.
 - O site publica `llms.txt`, `llms-full.txt` e uma cópia em Markdown de cada guia (`/guia/rotas.md`), no formato de [llmstxt.org](https://llmstxt.org). Assistentes de IA (Copilot, Cursor, Claude) leem a documentação do FlowingTS antes de gerar código.
 - Guia de deploy: seção "Memória ao servir arquivos", que explica por que o RSS sobe a um teto com muitos downloads simultâneos (o V8 troca memória por vazão) e como limitá-lo com `--max-semi-space-size`, com a medição.
 
@@ -655,7 +659,8 @@ Primeira versão pública.
 - Node.js 22 ou superior.
 - TypeScript 5.2 ou superior, com decorators padrão (TC39), sem `experimentalDecorators`.
 
-[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.5.0...HEAD
+[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.19.2...HEAD
+[0.19.2]: https://github.com/code-cfernandes/flowing/compare/v0.19.1...v0.19.2
 [0.5.0]: https://github.com/code-cfernandes/flowing/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/code-cfernandes/flowing/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/code-cfernandes/flowing/compare/v0.3.0...v0.3.1
