@@ -1,3 +1,9 @@
+---
+
+description: "Middlewares no modelo do Koa e guards que liberam ou negam a requisição antes do handler."
+
+---
+
 # Middlewares e guards
 
 Middlewares seguem o modelo do Koa: `(ctx, next) => Promise<void>`.

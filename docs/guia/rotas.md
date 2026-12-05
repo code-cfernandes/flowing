@@ -1,3 +1,9 @@
+---
+
+description: "Declarar rotas em classes, montá-las no app e compor prefixos, grupos, middlewares e hosts."
+
+---
+
 # Rotas e composição
 
 <Aprenda>Declarar rotas em classes, montá-las no app e compor prefixos, grupos, middlewares e hosts.</Aprenda>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useData } from 'vitepress';
+import { useData, withBase } from 'vitepress';
 
 /** A versão do pacote, vinda do config (themeConfig.version), com o selo do estágio da API. */
 const { theme } = useData();
@@ -14,7 +14,7 @@ const stage = version.startsWith('0.') ? '0.x' : 'Estável';
       <span class="fl-version__stage" :class="{ 'is-stable': stage === 'Estável' }">{{ stage }}</span>
     </div>
     <div class="fl-version__links">
-      <a :href="theme.repo + '/blob/main/CHANGELOG.md'">Changelog</a>
+      <a :href="withBase('/changelog')">Changelog</a>
       <a href="https://www.npmjs.com/package/flowingts">npm</a>
     </div>
   </div>

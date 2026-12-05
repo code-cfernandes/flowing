@@ -1,6 +1,6 @@
 {
   "name": "flowingts",
-  "version": "0.19.2",
+  "version": "0.20.0",
   "description": "Micro-framework HTTP para Node.js com decorators TC39 nativos, schema-first (TypeBox + Ajv) e defaults seguros.",
   "keywords": [
     "http",
@@ -69,7 +69,7 @@
     }
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.10",
     "@types/node": "^26.0.0",
     "@types/qs": "^6.15.1",
     "qs": "^6.17.1",
@@ -78,11 +78,11 @@
     "zod": "^4.6.7"
   },
   "dependencies": {
-    "@fastify/busboy": "^3.2.5",
+    "@fastify/busboy": "^3.2.7",
     "@sinclair/typebox": "^0.34.52",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
-    "fast-json-stringify": "^7.2.1",
+    "fast-json-stringify": "^7.3.12",
     "find-my-way": "^9.10.0",
     "magic-bytes.js": "^1.13.1"
   }

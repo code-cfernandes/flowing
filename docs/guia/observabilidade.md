@@ -1,3 +1,9 @@
+---
+
+description: "Traces e métricas com OpenTelemetry, sem dependência do pacote, e como correlacionar com os logs."
+
+---
+
 # Observabilidade
 
 Passe o `@opentelemetry/api` que a aplicação já usa. O FlowingTS não depende do pacote nem prende uma versão:

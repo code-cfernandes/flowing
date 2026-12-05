@@ -32,7 +32,14 @@ interface Options {
 /** Troca os componentes e os blocos do VitePress por Markdown comum. */
 export function toPlainMarkdown(md: string, page: string, site: string): { body: string; summary: string } {
   let summary = '';
-  const body = md
+  // O frontmatter (`description`) não faz parte do Markdown da página; a descrição vira o resumo do índice.
+  const front = /^---\n([\s\S]*?)\n---\n+/.exec(md);
+  const description =
+    front?.[1]
+      ?.match(/^description:\s*(.+)$/m)?.[1]
+      ?.trim()
+      .replace(/^"(.*)"$/, '$1') ?? '';
+  const body = (front ? md.slice(front[0].length) : md)
     .replace(/<Aprenda>([\s\S]*?)<\/Aprenda>\n*/, (_, text: string) => {
       summary = text.trim();
       return `> ${summary}\n\n`;
@@ -50,7 +57,7 @@ export function toPlainMarkdown(md: string, page: string, site: string): { body:
     })
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  return { body, summary };
+  return { body, summary: summary || description };
 }
 
 export async function writeLlmsFiles(o: Options): Promise<void> {

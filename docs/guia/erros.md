@@ -1,3 +1,9 @@
+---
+
+description: "Lançar e tratar erros HTTP, o formato da resposta de erro e o que o cliente nunca vê nos erros 5xx."
+
+---
+
 # Erros
 
 ```ts

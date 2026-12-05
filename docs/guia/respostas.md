@@ -1,3 +1,9 @@
+---
+
+description: "Como o valor retornado vira resposta, e o que o ctx oferece para status, headers, cookies, redirects e envio."
+
+---
+
 # Respostas e o ctx
 
 O valor retornado pelo handler vira a resposta. Sem schema de resposta, o formato vem do tipo do valor:

@@ -1,3 +1,9 @@
+---
+
+description: "Logger compatível com o pino, id de cada requisição, mascaramento de campos sensíveis e formato JSON."
+
+---
+
 # Logs e request id
 
 ```ts

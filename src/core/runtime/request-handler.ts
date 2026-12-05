@@ -70,6 +70,7 @@ export class RequestHandler {
       contracts: this.core.contracts,
       logger: this.core.log,
       trustProxy: this.core.opts.trustProxy,
+      clientCertHeader: this.core.opts.clientCertHeader,
       onSend: this.core.onSendHooks,
       ...(this.core.telemetry ? { spanIds: this.core.telemetry.spanIds } : {}),
       onStream: (ctx: Context) => {

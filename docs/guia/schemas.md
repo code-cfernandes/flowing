@@ -1,3 +1,9 @@
+---
+
+description: "O contrato de uma rota: valida a entrada, tipa o ctx, filtra a resposta e gera o OpenAPI."
+
+---
+
 # Schemas: validação, serialização e tipos
 
 <Aprenda>Escrever o contrato de uma rota e como ele valida a entrada, tipa o ctx, filtra a resposta e gera o OpenAPI.</Aprenda>

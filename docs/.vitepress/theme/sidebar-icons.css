@@ -117,3 +117,21 @@
   display: inline-flex;
   align-items: center;
 }
+
+/* Selo "Novo" ao lado do item da barra lateral: o mesmo pill do estágio da versão (SidebarVersion.vue). */
+.VPSidebarItem .fl-new {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  vertical-align: 1px;
+  color: #a78bfa;
+  background: rgba(139, 92, 246, 0.14);
+  border: 1px solid rgba(139, 92, 246, 0.35);
+}
+:root:not(.dark) .VPSidebarItem .fl-new {
+  color: var(--fl-violet-deep);
+  background: rgba(109, 40, 217, 0.08);
+  border-color: rgba(109, 40, 217, 0.3);
+}

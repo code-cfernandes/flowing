@@ -1,3 +1,9 @@
+---
+
+description: "Subir e encerrar o app com graça, testar com inject() e servir HTTPS com SNI e renovação de certificados."
+
+---
+
 # Ciclo de vida, testes e HTTPS
 
 ```ts

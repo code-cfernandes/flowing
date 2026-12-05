@@ -1,3 +1,9 @@
+---
+
+description: "Proteções ligadas por padrão, as opcionais (CORS, CSRF, rate limit, autenticação) e o mTLS com certificado de cliente."
+
+---
+
 # Segurança
 
 Ligado por padrão:
@@ -63,3 +69,27 @@ createApp({
 - **Atrás de proxy:** `ctx.ip`, `ctx.host` e `ctx.protocol` usam o socket e o `Host` por padrão. Com `trustProxy: 1` (o número de proxies à frente do app) ou `true` (toda a cadeia), passam a usar o `X-Forwarded-For`, o `-Host` e o `-Proto`. Só ligue isso atrás de um proxy que reescreve esses headers, porque o cliente pode forjá-los.
 - **`allowedHosts`:** com `allowedHosts: ['api.exemplo.com', '*.exemplo.dev']`, qualquer outro `Host` recebe 400. Protege contra host header injection e DNS rebinding. Um host sem porta aceita qualquer porta; com porta (`'api.exemplo.com:8443'`), exige a porta exata.
 - **Links absolutos** (reset de senha, redirects): prefira uma URL base da configuração em vez do host pedido pelo cliente.
+
+## mTLS: certificado do cliente
+
+Em APIs entre serviços e B2B, o cliente se identifica com um certificado. Com `listen({ tls })`, peça-o com `requestCert` e informe as CAs que assinam os certificados de cliente em `clientCa` (não use `ca`, que continua sendo as CAs intermediárias do certificado do **servidor**):
+
+```ts
+import { createApp, type Guard } from 'flowingts';
+
+const onlyBilling: Guard = (ctx) => ctx.clientCertificate?.authorized === true && ctx.clientCertificate.subject.CN === 'svc-billing';
+
+const app = createApp().group({ guards: [onlyBilling] }, (g) => g.mount(BillingRoutes));
+
+await app.listen({
+  port: 8443,
+  tls: { key, cert, requestCert: true, clientCa: readFileSync('ca-clientes.pem') },
+});
+```
+
+- **Padrão seguro:** com `requestCert`, `rejectUnauthorized` é `true`. Quem não apresentar um certificado assinado pela `clientCa` é recusado no handshake, antes de qualquer rota. `requestCert` sem `clientCa` falha no `listen()`.
+- **`ctx.clientCertificate`** traz `subject`, `issuer`, `fingerprint256` (formato do Node, `AB:CD:...`), `serialNumber`, `validFrom`, `validTo`, `authorized`, `authorizationError` e `source` (`'tls'` ou `'proxy'`). É calculado só na primeira leitura; sem certificado, é `undefined`.
+- **Decidir no guard:** com `rejectUnauthorized: false`, a conexão segue mesmo com certificado inválido ou ausente, e `authorized` e `authorizationError` dizem o que houve. Confira `authorized` antes de confiar em `subject`.
+- **Troca de CA sem reiniciar:** `app.reloadTLS({ key, cert, requestCert: true, clientCa })`. As conexões abertas seguem com a CA antiga.
+- **Atrás de proxy:** quando o proxy faz o mTLS, configure `trustProxy` e `clientCertHeader: 'x-client-cert'`. O app lê o certificado em PEM URL-encoded (nginx `$ssl_client_escaped_cert`) e `ctx.clientCertificate.source` é `'proxy'`. O padrão é desligado, e sem `trustProxy` o header é ignorado. Um header malformado vira `undefined`, com um aviso no log, nunca um erro 500. O app **confia no proxy** para a verificação (`authorized: true`), então o proxy precisa remover esse header quando ele vier do cliente (veja [Deploy](./deploy#mtls-atras-de-um-proxy)).
+- **Fora do escopo:** revogação (CRL/OCSP), renegociação e o formato `XFCC` do Envoy.

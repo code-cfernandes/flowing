@@ -152,6 +152,12 @@ export interface AppOptions {
    */
   trustProxy?: boolean | number;
   /**
+   * Nome do header em que um proxy repassa o certificado de cliente (mTLS, F-36), em PEM URL-encoded
+   * (ex.: `'x-client-cert'`, nginx `$ssl_client_escaped_cert`). Só é lido com `trustProxy` ativo; padrão:
+   * desligado. O proxy precisa **remover** esse header quando vier do cliente.
+   */
+  clientCertHeader?: string;
+  /**
    * Hosts aceitos (S-09). Requisições com outro `Host` (ou `X-Forwarded-Host` confiável) recebem 400.
    * Protege contra host header injection e DNS rebinding. Padrão: qualquer host válido.
    * - `'api.exemplo.com'` casa com o hostname (qualquer porta); `'api.exemplo.com:8443'` exige a porta;

@@ -1,3 +1,9 @@
+---
+
+description: "Gerar o documento OpenAPI a partir dos schemas das rotas e publicar a documentação interativa em /docs."
+
+---
+
 # OpenAPI e /docs
 
 ```ts

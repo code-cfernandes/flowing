@@ -1,3 +1,9 @@
+---
+
+description: "O que é o FlowingTS, o problema que ele resolve e como uma rota fica com contrato, decorators e handler."
+
+---
+
 # Introdução
 
 <Aprenda>O que é o FlowingTS, o problema que ele resolve e como uma rota fica com o contrato, os decorators e o handler.</Aprenda>

@@ -1,3 +1,9 @@
+---
+
+description: "Hooks de ciclo de vida do app e da rota: quando cada um roda e o que pode fazer com a requisição e a resposta."
+
+---
+
 # Hooks de ciclo de vida
 
 Para o que acontece **antes** do handler (autenticação, rate limit, preparar o `ctx.state`), use middlewares. Os hooks cobrem o resto:

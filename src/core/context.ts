@@ -12,6 +12,7 @@ import type { FileField, UploadedFile } from './uploads/types.ts';
 import { sendResult, type ResponsePlan, type SendMode } from './response/pipeline.ts';
 import { type AbortCode, type ErrorPhase, RequestAbortedError } from './abort.ts';
 import type { RouteInfo } from './route-table.ts';
+import { type ClientCertificate, fromPeerCertificate, fromProxyHeader } from '../utils/client-certificate.ts';
 import { parseTraceparent, type TraceContext } from '../utils/trace-context.ts';
 import {
   kAbort,
@@ -31,6 +32,7 @@ import { sendFile, type SendFileOptions } from '../server/static.ts';
 import { openSse, type SseOptions, type SseStream } from './streaming/sse.ts';
 import { type Contracts, NATIVE_CONTRACTS } from './contracts.ts';
 
+export type { ClientCertificate } from '../utils/client-certificate.ts';
 export type { SseEvent, SseOptions, SseStream } from './streaming/sse.ts';
 
 export { kAbort, kBindResponse, kPendingSend, kRawSend } from './symbols.ts';
@@ -132,6 +134,8 @@ export interface ContextOptions {
   logger?: Logger | undefined;
   /** Confiança nos headers `X-Forwarded-*` (S-09). Padrão: `false`. */
   trustProxy?: boolean | number | undefined;
+  /** Header com o certificado de cliente repassado por um proxy confiável (F-36). Padrão: desligado. */
+  clientCertHeader?: string | undefined;
   /** Hooks `onSend` do app (F-04). */
   onSend?: readonly OnSendHook[] | undefined;
   /**
@@ -453,6 +457,41 @@ export class Context<S extends RouteSchemas | string = RouteSchemas> {
     }
     return this.memoProtocol;
   }
+
+  /**
+   * Certificado do cliente (mTLS, F-36), lido no primeiro acesso. Vem da conexão TLS (`tls.requestCert`) ou,
+   * com `trustProxy` e `clientCertHeader`, do header do proxy. `undefined` se não houver certificado ou se o
+   * header for inválido (neste caso, com um aviso no log). Verifique `authorized` antes de confiar nele.
+   */
+  get clientCertificate(): ClientCertificate | undefined {
+    if (this.memoClientCert === null) {
+      const socket = this.req.socket as {
+        encrypted?: boolean;
+        authorized?: boolean;
+        authorizationError?: unknown;
+        getPeerCertificate?: () => never;
+      };
+      let cert: ClientCertificate | undefined;
+      if (socket?.encrypted && typeof socket.getPeerCertificate === 'function') {
+        cert = fromPeerCertificate(
+          socket.getPeerCertificate(),
+          socket.authorized === true,
+          socket.authorizationError as string | Error | undefined,
+        );
+      }
+      const name = this.opts.clientCertHeader;
+      if (!cert && name && this.opts.trustProxy) {
+        const header = this.req.headers[name.toLowerCase()];
+        if (header !== undefined && header !== '') {
+          cert = fromProxyHeader(header);
+          if (!cert) this.log.warn({ header: name }, 'malformed client certificate header; ignoring');
+        }
+      }
+      this.memoClientCert = cert;
+    }
+    return this.memoClientCert;
+  }
+  private memoClientCert: ClientCertificate | undefined | null = null;
 
   /**
    * Define o status. Com schemas de resposta, aceita só os status declarados e o encadeamento tipa o
