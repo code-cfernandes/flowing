@@ -12,8 +12,9 @@ Um guia rápido para quem tem uma API em Express e quer experimentar o FlowingTS
 | `(req, res, next)`                               | `(ctx, next)`; o handler devolve o corpo da resposta ou usa `ctx.json()`                 |
 | `req.params`, `req.query`, `req.body`            | `ctx.params`, `ctx.query`, `ctx.body`, já validados e tipados pelo contrato da rota      |
 | `express.json()`                                 | Já vem ligado, com limite de tamanho (`bodyLimit`) e proteção contra prototype pollution |
+| `express.urlencoded()`                           | `parsers` com um parser de formulário ([exemplo](#formularios-urlencoded))               |
 | `helmet`                                         | Headers de segurança ligados por padrão (`securityHeaders`)                              |
-| `cors`                                           | O middleware `cors({ origin })`                                                          |
+| `cors`                                           | O middleware `cors({ origin })` ([diferenças](#diferencas-de-comportamento))             |
 | `express-rate-limit`                             | O middleware `rateLimit({ max, windowMs })`                                              |
 | `morgan`                                         | `createApp({ logRequests: true })`, com request id em cada log                           |
 | `multer`                                         | `files` no contrato da rota, com `ctx.file()` (veja [Upload de arquivos](./uploads))     |
@@ -101,6 +102,75 @@ app.mount(DocumentoRoutes, { middlewares: [express(upload.single('pdf'))] });
 - Os campos do formulário não têm a validação nem os tipos do contrato da rota; valide-os no handler.
 - O limite de tamanho do arquivo é o do `multer` (`limits.fileSize`), e não o `bodyLimit`.
 - Middlewares que dependem de recursos próprios do Express (`req.app`, `res.render`, `res.locals`) não funcionam assim.
+
+## Diferenças de comportamento {#diferencas-de-comportamento}
+
+Alguns padrões do FlowingTS são mais restritivos que os do Express, de propósito.
+
+### CORS com credenciais
+
+`cors({ origin: '*', credentials: true })` lança na criação. O navegador recusa `Access-Control-Allow-Origin: *` junto de credenciais, e o `cors` do Express só "funciona" refletindo a origem (`origin: true`). Liste as origens:
+
+```ts
+cors({ origin: ['https://app.exemplo.com', /^https:\/\/preview-\d+\.exemplo\.dev$/], credentials: true });
+```
+
+`origin: () => true` reflete qualquer origem com credenciais, o equivalente ao `origin: true` do Express. Não é recomendado: qualquer site passa a fazer requisições autenticadas em nome do usuário.
+
+### Arquivos estáticos com pasta inexistente
+
+O `express.static` sobe com uma pasta que não existe e responde 404. O `app.static()` confere a pasta no registro e lança (`static root "..." does not exist`). Crie a pasta antes ou registre só se ela existir:
+
+```ts
+import { existsSync, mkdirSync } from 'node:fs';
+
+mkdirSync('./uploads', { recursive: true });
+app.static('/uploads', './uploads');
+
+if (existsSync('./dist')) app.static('/', './dist');
+```
+
+### Headers de segurança em páginas HTML
+
+O padrão (`default-src 'none'`) é para API: numa página, bloqueia CSS, JS e imagens. Para um app que serve HTML, use `securityHeaders: 'web'` (CSP `default-src 'self'`). Para misturar API e páginas, mantenha o padrão e troque a CSP num middleware do grupo das páginas:
+
+```ts
+const paginas: Middleware = (ctx, next) => {
+  ctx.header('Content-Security-Policy', "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'");
+  return next();
+};
+
+app.mount(ApiRoutes).group({ middlewares: [paginas] }, (g) => g.mount(PaginaRoutes));
+```
+
+CDN externo e scripts ou estilos inline pedem uma `contentSecurityPolicy` própria. Veja [Segurança](./seguranca).
+
+### Formulários urlencoded {#formularios-urlencoded}
+
+O FlowingTS só lê JSON por padrão; o `express.urlencoded()` não tem equivalente ligado. Registre um parser em `parsers` (o corpo continua limitado pelo `bodyLimit`, com 413 acima dele). O parser abaixo mantém as chaves repetidas e descarta `__proto__`, `constructor` e `prototype`; há um exemplo executável em `examples/form-urlencoded/`.
+
+```ts
+const PERIGOSAS = new Set(['__proto__', 'constructor', 'prototype']);
+
+/** Lê `application/x-www-form-urlencoded`: chaves repetidas viram array (`a=1&a=2` → `{ a: ['1', '2'] }`). */
+export function urlencoded(raw: Buffer): Record<string, string | string[]> {
+  const out = Object.create(null) as Record<string, string | string[]>;
+  for (const [chave, valor] of new URLSearchParams(raw.toString('utf8'))) {
+    if (PERIGOSAS.has(chave)) continue;
+    const atual = out[chave];
+    out[chave] = atual === undefined ? valor : Array.isArray(atual) ? [...atual, valor] : [atual, valor];
+  }
+  return out;
+}
+
+createApp({ parsers: { 'application/x-www-form-urlencoded': urlencoded } });
+```
+
+::: warning Formulários e CSRF
+O navegador envia formulários de outro site sem preflight. Com sessão por cookie, use o `csrf()` (veja [Segurança](./seguranca)).
+:::
+
+Um parser nativo, opt-in, está registrado como a spec F-52; até lá, use o exemplo. Para chaves aninhadas (`a[b]=1`), use o `qs`.
 
 ## Como experimentar sem arriscar a produção
 

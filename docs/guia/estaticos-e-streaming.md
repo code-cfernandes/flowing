@@ -21,7 +21,7 @@ app.group({ host: 'cdn.exemplo.com', guards: [auth] }, (g) => g.static('/files',
   - `Cache-Control` por `maxAge` (`'7d'`, `'12h'`, segundos) e `immutable`;
   - `Content-Type` por uma tabela interna, ampliável com `mimeTypes`.
 - **SPA:** `fallback` serve o arquivo só quando o path **não tem extensão** (`/pedidos/42` → `index.html`), com `no-cache`. Um asset que falta (`/app.js`) continua 404.
-- **Raiz inexistente ou `maxAge` inválido** falham na configuração.
+- **Raiz inexistente ou `maxAge` inválido** falham na configuração (o `express.static` só responderia 404): crie a pasta antes ou registre só se ela existir, como em [Vindo do Express](./vindo-do-express#arquivos-estaticos-com-pasta-inexistente).
 - **Páginas HTML:** os headers de segurança padrão (`'api'`) bloqueiam scripts. Para servir uma SPA, use `createApp({ securityHeaders: 'web' })`.
 
 Num handler, para downloads controlados pela aplicação:
