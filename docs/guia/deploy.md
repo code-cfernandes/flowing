@@ -1,3 +1,9 @@
+---
+
+description: "Checklist para produção atrás de proxy: trustProxy, healthchecks, encerramento, memória e mTLS repassado pelo proxy."
+
+---
+
 # Deploy em produção
 
 ```ts
@@ -57,3 +63,29 @@ Medição com um arquivo de 64 KB, 200 conexões simultâneas e Node 26, média 
 | `node:http` puro, para comparação | 175 MB                | 4.260                   |
 
 A flag corta cerca de 80 MB e custa perto de 6% da vazão. Sem limite de memória apertado, deixe o padrão: a memória a mais está comprando desempenho. Os números mudam com o tamanho dos arquivos, a concorrência e a versão do Node; meça no seu ambiente antes de fixar um valor.
+
+## mTLS atrás de um proxy
+
+Se o proxy termina o TLS e exige o certificado do cliente, ele precisa repassá-lo ao app por um header, e **remover o header que o cliente tenha mandado**, senão qualquer um forja uma identidade. No app, ligue `trustProxy` e escolha o nome do header (desligado por padrão):
+
+```ts
+const app = createApp({ trustProxy: 1, clientCertHeader: 'x-client-cert' });
+// ctx.clientCertificate.source === 'proxy'
+```
+
+Nginx (`$ssl_client_escaped_cert` já é o PEM URL-encoded; `proxy_set_header` substitui o que o cliente enviou):
+
+```nginx
+server {
+  listen 443 ssl;
+  ssl_client_certificate /etc/ssl/ca-clientes.pem;
+  ssl_verify_client on;                      # recusa quem não tiver certificado válido
+
+  location / {
+    proxy_set_header X-Client-Cert $ssl_client_escaped_cert;
+    proxy_pass http://app:3000;
+  }
+}
+```
+
+O app só aceita o PEM URL-encoded; o formato `XFCC` do Envoy não é lido nesta versão. Com qualquer proxy, o critério é o mesmo: o header é escrito pelo proxy (nunca repassado do cliente) e contém o certificado em PEM URL-encoded. O app confia no proxy para a verificação (`authorized: true`), então garanta que a rede interna só aceite conexões vindas dele.

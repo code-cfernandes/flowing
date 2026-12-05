@@ -1,3 +1,9 @@
+---
+
+description: "Servir arquivos estáticos, enviar arquivos com Range e ETag e transmitir dados por SSE e streams."
+
+---
+
 # Arquivos estáticos e streaming
 
 ## Arquivos estáticos

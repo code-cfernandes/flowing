@@ -17,8 +17,15 @@ function apiSidebar() {
 
 const description = 'Micro-framework HTTP para Node.js com decorators TC39 nativos, schema-first e seguro por padrão.';
 
+/** Item do guia; `badge` (ex.: `'0.20'`) marca a página como novidade enquanto essa for a minor atual. */
+interface GuideItem {
+  text: string;
+  link: string;
+  badge?: string;
+}
+
 /** Grupos do guia, na ordem da barra lateral; também montam o llms.txt. */
-const guideGroups = [
+const guideGroups: { text: string; items: GuideItem[] }[] = [
   {
     text: 'Começando',
     items: [
@@ -53,12 +60,23 @@ const guideGroups = [
   {
     text: 'Produção',
     items: [
-      { text: 'Segurança', link: '/guia/seguranca' },
+      { text: 'Segurança', link: '/guia/seguranca', badge: '0.20' },
       { text: 'Ciclo de vida, testes e HTTPS', link: '/guia/ciclo-de-vida' },
-      { text: 'Deploy', link: '/guia/deploy' },
+      { text: 'Deploy', link: '/guia/deploy', badge: '0.20' },
     ],
   },
 ];
+
+/** `0.20` para `0.20.1`: o selo de novidade só vale enquanto a minor do pacote for a mesma. */
+const minor = version.split('.').slice(0, 2).join('.');
+
+/** Barra lateral do guia: os itens com `badge` da minor atual ganham o selo "Novo" (some sozinho na minor seguinte). */
+const guideSidebar = guideGroups.map((group) => ({
+  ...group,
+  items: group.items.map(({ badge, ...item }) =>
+    badge === minor ? { ...item, text: `${item.text} <span class="fl-new">Novo</span>` } : item,
+  ),
+}));
 
 export default defineConfig({
   lang: 'pt-BR',
@@ -91,12 +109,13 @@ export default defineConfig({
       { text: 'Guia', link: '/guia/introducao', activeMatch: '/guia/' },
       { text: 'Referência', link: '/referencia/create-app', activeMatch: '/referencia/' },
       { text: 'Exemplos', link: '/guia/exemplos', activeMatch: '/guia/exemplos' },
+      { text: 'Changelog', link: '/changelog' },
     ],
     // Lidos pelo card de versão da barra lateral (SidebarVersion.vue).
     version,
     repo,
     sidebar: {
-      '/guia/': guideGroups,
+      '/guia/': guideSidebar,
       '/referencia/': [
         {
           text: 'Referência',

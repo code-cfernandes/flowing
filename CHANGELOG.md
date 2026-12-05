@@ -9,8 +9,15 @@ e a _patch_ só com correções.
 
 ## [Não lançado]
 
+## [0.20.0] - 2026-12-04
+
+### Adicionado
+
+- **mTLS (F-36):** `listen({ tls: { requestCert, rejectUnauthorized, clientCa } })` pede o certificado do cliente (recusa no handshake por padrão; `requestCert` sem `clientCa` falha no `listen()`), e `ctx.clientCertificate` (`ClientCertificate`: `subject`, `issuer`, `fingerprint256`, `serialNumber`, `validFrom`, `validTo`, `authorized`, `authorizationError`, `source`) o expõe, calculado só na primeira leitura. Atrás de um proxy, `createApp({ trustProxy, clientCertHeader })` lê o certificado em PEM URL-encoded de um header (desligado por padrão; header malformado vira `undefined` com aviso no log). `reloadTLS()` aceita os novos campos. Guias de segurança e deploy atualizados.
+
 ### Documentação
 
+- **Navegação do site (F-44):** subtítulo sob a trilha de cada guia (o `description` do frontmatter, que também vira `<meta name="description">` e entra no `llms.txt`), selo "Novo" na barra lateral para os guias alterados na minor atual (`badge` em `guideGroups`; some sozinho na minor seguinte) e o changelog como página do site (`/changelog`), com item no menu e no card de versão.
 - Guia de deploy: seção "Memória ao servir arquivos", que explica por que o RSS sobe a um teto com muitos downloads simultâneos (o V8 troca memória por vazão) e como limitá-lo com `--max-semi-space-size`, com a medição.
 
 ## [0.19.2] - 2026-12-04
@@ -662,7 +669,8 @@ Primeira versão pública.
 - Node.js 22 ou superior.
 - TypeScript 5.2 ou superior, com decorators padrão (TC39), sem `experimentalDecorators`.
 
-[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.19.2...HEAD
+[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/code-cfernandes/flowing/compare/v0.19.2...v0.20.0
 [0.19.2]: https://github.com/code-cfernandes/flowing/compare/v0.19.1...v0.19.2
 [0.5.0]: https://github.com/code-cfernandes/flowing/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/code-cfernandes/flowing/compare/v0.3.1...v0.4.0

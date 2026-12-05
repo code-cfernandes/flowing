@@ -5,7 +5,10 @@ import { useData, withBase } from 'vitepress';
 /**
  * Antes do conteúdo de cada página: a trilha (Início › grupo › página), tirada da própria barra lateral.
  */
-const { page, theme } = useData();
+const { page, theme, frontmatter } = useData();
+
+/** Subtítulo da página: o `description` do frontmatter. */
+const subtitle = computed(() => (typeof frontmatter.value.description === 'string' ? frontmatter.value.description : ''));
 
 type Item = { text?: string; link?: string; items?: Item[] };
 
@@ -17,7 +20,8 @@ const trail = computed(() => {
   if (!key) return [];
   for (const group of sidebar[key] ?? []) {
     const found = (group.items ?? []).find((i) => i.link && i.link.replace(/\/$/, '') === path.replace(/\/$/, ''));
-    if (found) return [group.text ?? '', found.text ?? ''];
+    // O texto do item pode levar o selo "Novo" (HTML): a trilha mostra só o texto.
+    if (found) return [group.text ?? '', (found.text ?? '').replace(/<[^>]*>/g, '').trim()];
   }
   return [];
 });
@@ -30,6 +34,7 @@ const trail = computed(() => {
     </a>
     <span v-for="(t, i) in trail" :key="i" :aria-current="i === trail.length - 1 ? 'page' : undefined">{{ t }}</span>
   </nav>
+  <p v-if="trail.length && subtitle" class="fl-subtitle">{{ subtitle }}</p>
 </template>
 
 <style scoped>
@@ -55,4 +60,11 @@ const trail = computed(() => {
   color: var(--vp-c-text-1);
 }
 
+
+.fl-subtitle {
+  margin: -6px 0 18px;
+  font-size: 1.02rem;
+  line-height: 1.6;
+  color: var(--vp-c-text-2);
+}
 </style>

@@ -1,3 +1,9 @@
+---
+
+description: "Instalar o pacote, configurar o TypeScript para os decorators padrão e subir a primeira API."
+
+---
+
 # Instalação
 
 <Aprenda>Instalar o pacote, configurar o TypeScript para os decorators padrão e subir a primeira API.</Aprenda>

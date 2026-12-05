@@ -1,3 +1,9 @@
+---
+
+description: "Receber arquivos pelo contrato da rota, com limites, tipos conferidos pelo conteúdo e limpeza automática."
+
+---
+
 # Upload de arquivos
 
 <Aprenda>Receber arquivos pelo contrato da rota, com limites, tipos conferidos pelo conteúdo e limpeza automática.</Aprenda>

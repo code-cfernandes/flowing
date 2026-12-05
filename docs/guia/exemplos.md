@@ -1,3 +1,9 @@
+---
+
+description: "Projetos completos do repositório, com testes que rodam no CI, para copiar e adaptar."
+
+---
+
 # Exemplos
 
 Projetos completos em [`examples/`](https://github.com/code-cfernandes/flowing/tree/main/examples). Os cinco primeiros têm testes que rodam no CI (`pnpm test:examples`), então acompanham a API da versão atual. O app de usuários é verificado por um script de cenários com `curl`.

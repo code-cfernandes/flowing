@@ -53,6 +53,7 @@ export {
 export {
   Context,
   type BodyFor,
+  type ClientCertificate,
   type OnSendHook,
   type SendPayload,
   type ContextOptions,
