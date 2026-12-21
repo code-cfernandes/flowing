@@ -179,8 +179,8 @@ importers:
         specifier: ^3.0.1
         version: 3.0.1(ajv@8.20.0)
       fast-json-stringify:
-        specifier: ^7.3.12
-        version: 7.3.12
+        specifier: ^8.0.0
+        version: 8.0.0
       find-my-way:
         specifier: ^9.10.0
         version: 9.10.2
@@ -745,8 +745,8 @@ packages:
   '@fastify/busboy@3.2.7':
     resolution: {integrity: sha512-IVR+ecpSAJX1VOn0VsDccT8dIqgekrpzxgDrZxdZoz+DCYh3OyYyaBS52zsz+qu6ruPeMrFo2fjZoMvp8SLYnQ==}
 
-  '@fastify/merge-json-schemas@0.2.2':
-    resolution: {integrity: sha512-d/gx9sRbUCVgGRGzma46wLcwiY8noTqO2Nmjg/vbTARxHRE5bdh5PIL8s97Lt1X7ScRWRW52eVYxwIoPwIdVUA==}
+  '@fastify/merge-json-schemas@1.0.0':
+    resolution: {integrity: sha512-baIvviKC5gzxMQeJMw/zQTJMzkvmNIz1tT16P3GiT84l3bGJ098tz2Cr/vfAZo8GNlKdCHiHkTFXgudVJDMcFw==}
 
   '@fontsource-variable/inter@5.3.0':
     resolution: {integrity: sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA==}
@@ -1392,8 +1392,8 @@ packages:
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
 
-  fast-json-stringify@7.3.12:
-    resolution: {integrity: sha512-o8lgW909IPeH9nontTtODLFYu18/YwyF8oJwuqtTj4mgOSXdYj5gcOR3Z4qqL9GCrxfL9xkfHj16mI0c90zXlQ==}
+  fast-json-stringify@8.0.0:
+    resolution: {integrity: sha512-sMUzGOZL5HYA2Kse2fxfvi999QH+MTlZEFq1FncCXWwGqYqcxbc+cewwfAalOYkoEKIg0cP+CLhZ2ac+KTQU/w==}
 
   fast-querystring@1.1.2:
     resolution: {integrity: sha512-g6KuKWmFXc0fID8WWH0jit4g0AGBoJhCkJMb1RmbsSEUNvQ+ZC8D6CUZ+GtF8nMzSPXnhiePyyqqipzNNEnHjg==}
@@ -1458,8 +1458,8 @@ packages:
     resolution: {integrity: sha512-xRU7hI24S2FhucXtuZXn8EpcOjfVP6iiEQyR0USayPeaOroEmSsNlqnl95866iRdRtkHrd6Q/Z4D14R60au0+A==}
     engines: {node: '>=18'}
 
-  json-schema-ref-resolver@3.0.1:
-    resolution: {integrity: sha512-w+HwgljXpVwZ3IidoUR1qPZxSOQ+NRQWuVe6a5pe8XbHsNZE4UAwVPUvzZagn7yBKbJtt6UJnRFYbNTRPZI45Q==}
+  json-schema-ref-resolver@4.0.0:
+    resolution: {integrity: sha512-OUsW4joLqLKwdTREp3gl1mmllidVzG0fx+CsXVdsJXHq/AhkIjNlEFvz2bLdBVmpmye9sn0eCgk0wHPbTdv1+w==}
 
   json-schema-traverse@1.0.0:
     resolution: {integrity: sha512-NM8/P9n3XjXhIZn1lLhkFaACTOURQXjWhV4BA/RnOv8xvgqtqpAX9IO4mRQxSx1Rlo4tqzeqb0sOlruaOy3dug==}
@@ -2112,7 +2112,7 @@ snapshots:
 
   '@fastify/busboy@3.2.7': {}
 
-  '@fastify/merge-json-schemas@0.2.2':
+  '@fastify/merge-json-schemas@1.0.0':
     dependencies:
       dequal: 2.0.3
 
@@ -2703,13 +2703,13 @@ snapshots:
 
   fast-deep-equal@3.1.3: {}
 
-  fast-json-stringify@7.3.12:
+  fast-json-stringify@8.0.0:
     dependencies:
-      '@fastify/merge-json-schemas': 0.2.2
+      '@fastify/merge-json-schemas': 1.0.0
       ajv: 8.20.0
       ajv-formats: 3.0.1(ajv@8.20.0)
       fast-uri: 4.2.3
-      json-schema-ref-resolver: 3.0.1
+      json-schema-ref-resolver: 4.0.0
       rfdc: 1.4.1
 
   fast-querystring@1.1.2:
@@ -2791,7 +2791,7 @@ snapshots:
       es-module-lexer: 3.0.4
       module-details-from-path: 1.0.4
 
-  json-schema-ref-resolver@3.0.1:
+  json-schema-ref-resolver@4.0.0:
     dependencies:
       dequal: 2.0.3
 
