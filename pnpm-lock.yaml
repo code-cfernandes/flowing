@@ -186,7 +186,7 @@ importers:
         version: 9.10.2
       magic-bytes.js:
         specifier: ^1.13.1
-        version: 1.13.1
+        version: 1.14.2
     devDependencies:
       '@biomejs/biome':
         specifier: 2.6.10
@@ -1470,8 +1470,8 @@ packages:
   lunr@2.3.9:
     resolution: {integrity: sha512-zTU3DaZaF3Rt9rhN3uBMGQD3dD2/vFQqnvZCDv4dl5iOzq2IZQqTxu90r4E5J+nP70J3ilqVCrbho2eWaeW8Ow==}
 
-  magic-bytes.js@1.13.1:
-    resolution: {integrity: sha512-x5sn4UX2k5gCWlcfmoFwG4TPie8+dctESyqOBdhB5p6MsgWXdBKGmt9nXPObj/JI50TTL928lc5Yt1WntMn1bw==}
+  magic-bytes.js@1.14.2:
+    resolution: {integrity: sha512-DgMu63g91qfquJ970apWGSJ94+Y/Ez+t+pvz9rU4uwo+p8thDKEYoFFzhcZ8ONp4wDNdfR1chyeVWpaFzf5H1Q==}
 
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
@@ -2803,7 +2803,7 @@ snapshots:
 
   lunr@2.3.9: {}
 
-  magic-bytes.js@1.13.1: {}
+  magic-bytes.js@1.14.2: {}
 
   magic-string@0.30.21:
     dependencies:
