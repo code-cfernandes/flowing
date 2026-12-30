@@ -28,11 +28,15 @@ import { cors, createApp, csrf, rateLimit } from 'flowingts';
 createApp({
   requireSchemas: true,
   securityHeaders: { strictTransportSecurity: true }, // só atrás de HTTPS
-})
-  .use(cors({ origin: ['https://app.exemplo.com', 'https://*.exemplo.dev'], credentials: true }))
-  .use(rateLimit({ max: 100, windowMs: 60_000 })); // 429 + Retry-After
+}).beforeBody({
+  middlewares: [
+    cors({ origin: ['https://app.exemplo.com', 'https://*.exemplo.dev'], credentials: true }),
+    rateLimit({ max: 100, windowMs: 60_000 }), // 429 + Retry-After
+  ],
+});
 ```
 
+- **`cors()` e `rateLimit()` em [`beforeBody`](./middlewares-e-guards#antes-do-body-beforebody):** rodam antes da leitura do body. Com `app.use()` eles também funcionam, mas só depois do body: requisições com JSON inválido, acima do `bodyLimit` ou incompletas **não são contadas** pelo `rateLimit()`, o servidor paga pelo corpo de quem vai ser recusado, e os 400 e 413 da leitura saem sem os headers CORS.
 - **`cors()`:** a origem é obrigatória, sem default permissivo. Responde ao preflight com 204 e envia `Vary: Origin`. Combinar `origin: '*'` com `credentials: true` gera erro.
 - **Regras de origem e de host, seguras por padrão** (as mesmas para `cors()` e `allowedHosts`):
 

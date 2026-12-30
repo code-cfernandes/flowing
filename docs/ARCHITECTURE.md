@@ -161,7 +161,7 @@ Os 393 testes garantem estes comportamentos. A refatoração precisa preservá-l
 2. Os headers de segurança continuam **sobrescrevíveis** por middleware ou handler, por exemplo a CSP própria do `/docs`.
 3. Um middleware que lê `ctx.url`, `ctx.query` ou `ctx.log` em qualquer momento continua recebendo o mesmo valor, se esses campos passarem a ser preguiçosos.
 4. Headers de segurança também no preflight CORS e no 400 de `Host` inválido. Hoje funcionam, mas não têm teste.
-5. O body JSON já está lido quando os **middlewares globais** rodam (o body parser é o primeiro `use()`). Um middleware de auditoria pode depender disso.
+5. O body JSON já está lido quando os **middlewares globais** rodam (o body parser é o primeiro `use()`). Um middleware de auditoria pode depender disso. Garantia complementar (F-53): em `app.beforeBody()`, `ctx.body` é sempre `undefined` e nenhum byte do corpo foi consumido pelo framework.
 
 ## Desempenho: ponto de partida
 
@@ -457,3 +457,18 @@ graph LR
 
 **Regra aprendida pela terceira vez:** o que vive enquanto a resposta está em andamento conta como "longa duração"
 para o V8. Um download de 64 KB atravessa várias coletas rápidas.
+
+## Etapa antes do body (F-53)
+
+```
+request id → onRequest (observação) → Host → headers de segurança → healthcheck
+  → beforeBody.middlewares → beforeBody.guards
+  → leitura e parse do body
+  → globais (app.use) → OpenAPI → roteamento → middlewares da rota → guards → validação → handler
+```
+
+- **Sem `app.beforeBody()`:** uma comparação de tamanho por requisição, sem Promise, closure ou campo novo no `Context`.
+- **Com ele:** a mesma cadeia pré-compilada dos globais (`compileChain`), tendo a leitura do body como terminal.
+- **Fases do erro:** ganham um prefixo opcional, `middleware`/`guard` (beforeBody) antes de `validation` (body).
+- **Recusa com corpo pendente:** se a etapa lança e o corpo declarado não chegou inteiro, a resposta leva `Connection: close` (só HTTP/1.x). A decisão é adiada uma volta do event loop, porque uma recusa imediata acontece antes de o parser do Node entregar o corpo que veio no mesmo pacote dos headers.
+- **Testes:** `test/features/before-body.test.ts` e `test/core/invariants.test.ts`.
