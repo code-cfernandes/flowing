@@ -5,12 +5,12 @@
   "description": "Exemplo: FlowingTS com OpenTelemetry (traces no Jaeger) por createApp({ telemetry }).",
   "dependencies": {
     "@opentelemetry/api": "1.10.0",
-    "@opentelemetry/context-async-hooks": "3.1.1",
-    "@opentelemetry/core": "3.1.1",
-    "@opentelemetry/exporter-trace-otlp-http": "0.301.2",
-    "@opentelemetry/instrumentation-http": "0.301.2",
-    "@opentelemetry/resources": "3.1.1",
-    "@opentelemetry/sdk-trace": "3.1.1",
+    "@opentelemetry/context-async-hooks": "3.1.2",
+    "@opentelemetry/core": "3.1.2",
+    "@opentelemetry/exporter-trace-otlp-http": "0.302.0",
+    "@opentelemetry/instrumentation-http": "0.302.0",
+    "@opentelemetry/resources": "3.1.2",
+    "@opentelemetry/sdk-trace": "3.1.2",
     "flowingts": "workspace:*"
   }
 }

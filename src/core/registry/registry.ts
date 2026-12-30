@@ -7,6 +7,7 @@ import { buildRouteProgram } from './route-program.ts';
 import { hostRank, hostReachability, NO_HOST_RANK } from '../../utils/origin-match.ts';
 import { canonicalPath } from '../../utils/path.ts';
 import { kHooks } from '../symbols.ts';
+import { trackResources } from '../resources.ts';
 import { isResponseContent } from '../metadata.ts';
 
 /**
@@ -126,6 +127,7 @@ export class RouteRegistry {
     }
     for (const { route } of batch) {
       this.routes.push(route);
+      trackResources(this.core, route.middlewares);
       // O observer só liga a observação do fim se algum hook (global ou de rota) precisar dela.
       if (route.hooks?.onResponse.length) this.core.scopedOnResponse++;
     }

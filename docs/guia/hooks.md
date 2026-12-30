@@ -38,7 +38,7 @@ app
   | `route`               | A rota que atendeu (o mesmo `ctx.route`); ausente em 404, 405, healthcheck e OpenAPI                                                     |
   | `error`, `errorPhase` | O erro tratado e a etapa em que ele chegou                                                                                               |
 
-- **`onClose`:** roda em qualquer `close()` (sinal, teste, código), depois que o servidor fecha e antes do `shutdown.onShutdown`. Todos os hooks rodam mesmo se algum falhar, e o `close()` rejeita ao final.
+- **`onClose`:** roda em qualquer `close()` (sinal, teste, código), depois que o servidor fecha e antes do `shutdown.onShutdown`. Todos os hooks rodam mesmo se algum falhar, e o `close()` rejeita ao final. O app também registra aqui o `close()` do store de cada `rateLimit()` (veja [Segurança](./seguranca)).
 
 ## Hooks com escopo
 

@@ -9,8 +9,13 @@ e a _patch_ só com correções.
 
 ## [Não lançado]
 
+### Mudou
+
+- **O app agora chama `close()` no store do `rateLimit()` (S-13):** `RateLimitStore` ganhou um `close()` opcional. Se o seu store já tem um `close()`, o `app.close()` passa a chamá-lo, uma vez por ciclo. **Migração:** remova o `app.onClose(() => store.close())` manual, para não fechar duas vezes. O `close()` deve ser idempotente, não definitivo (um `hit()` posterior funciona), liberar só o que o store criou e manter os contadores. Um `close()` com retorno diferente de `void | Promise<void>` deixa de compilar.
+
 ### Corrigido
 
+- **Timer do rate limit em memória nunca era encerrado (S-13):** o `MemoryRateLimitStore` agora cria o timer de limpeza só no primeiro `hit()` e o encerra no `app.close()`, então criar e fechar vários apps não acumula stores na memória.
 - **HTTP/2 com `app.callback()` (F-34):** num servidor `http2` em modo compat, toda requisição sem `Host` recebia 400 `INVALID_HOST`, porque os clientes HTTP/2 enviam `:authority`. Agora ele vale como o host (`ctx.host`, `allowedHosts`, virtual hosts e `ctx.url`), e um `Host` diferente do `:authority` recebe 400 `INVALID_HOST`. O HTTP/1.1 não muda.
 
 ## [0.20.0] - 2026-12-04
