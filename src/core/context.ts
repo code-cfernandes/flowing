@@ -311,7 +311,8 @@ export class Context<S extends RouteSchemas | string = RouteSchemas> {
       if (this.res.writableEnded) return controller.signal;
       // O cliente pode ter desconectado antes do primeiro acesso ao signal (num `await` anterior):
       // o evento 'close' já passou, então o estado precisa ser conferido agora.
-      if (this.res.destroyed || this.req.destroyed || this.req.socket?.destroyed) {
+      // O Node também destrói o `req` quando o body termina de ser lido (B-15): só conta se ele não chegou inteiro.
+      if (this.res.destroyed || (this.req.destroyed && !this.req.complete) || this.req.socket?.destroyed) {
         controller.abort(new RequestAbortedError('CLIENT_DISCONNECTED'));
         return controller.signal;
       }

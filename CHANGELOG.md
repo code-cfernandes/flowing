@@ -9,6 +9,10 @@ e a _patch_ só com correções.
 
 ## [Não lançado]
 
+### Corrigido
+
+- **`ctx.signal` nascia cancelado depois que o body era lido (B-15):** num `POST` com o cliente conectado (JSON, upload com `files` ou leitura manual de `ctx.req`), o signal já vinha com `CLIENT_DISCONNECTED`. Com isso, `fetch` e consultas que o recebiam eram cancelados na hora, `ctx.sse()` fechava ao abrir, NDJSON respondia 200 com o corpo vazio, e `ctx.abortReason`, o `outcome` do `onResponse`, o log `request aborted` e a métrica `flowing.request.aborted` indicavam um abort que não houve. A desconexão real continua cancelando.
+
 ## [0.22.0] - 2026-12-30
 
 ### Adicionado

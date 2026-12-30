@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import http from 'node:http';
+import http2 from 'node:http2';
 import type { AddressInfo } from 'node:net';
-import { describe, it, mock } from 'node:test';
-import { type Context, createApp, Get, Router, Type } from 'flowingts';
+import { after, before, describe, it, mock } from 'node:test';
+import { type Context, createApp, Get, Post, Router, Type } from 'flowingts';
 
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
@@ -337,5 +339,173 @@ describe('0.12.2 · SSE e signal', () => {
       messages.join(' | '),
     );
     assert.equal(res.body, 'data: {"ok":true}\n\n', 'nenhum evento parcial');
+  });
+});
+
+// B-15: os passos são sincronizados por eventos, sem esperas fixas, para não oscilar sob carga.
+describe('B-15 · ctx.signal depois que o body é lido', () => {
+  const body = { body: Type.Object({ n: Type.Number() }) };
+  const json = { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"n":1}' };
+  const state = (ctx: Context) => ({ aborted: ctx.signal.aborted, reason: ctx.abortReason ?? null });
+  const active = { aborted: false, reason: null };
+  const gone = { aborted: true, reason: 'CLIENT_DISCONNECTED' };
+
+  let entered = Promise.withResolvers<void>();
+  let seen = Promise.withResolvers<ReturnType<typeof state>>();
+  const reset = () => {
+    entered = Promise.withResolvers();
+    seen = Promise.withResolvers();
+  };
+
+  @Router('/')
+  class Posts {
+    @Post('/json', body) async json(ctx: Context) {
+      const before = state(ctx);
+      await tick();
+      return { before, after: state(ctx) };
+    }
+    @Post('/upload', { files: { arq: {} } }) upload(ctx: Context) {
+      return state(ctx);
+    }
+    @Post('/sse', body) async sse(ctx: Context) {
+      const stream = ctx.sse({ heartbeatMs: 0 });
+      stream.send({ data: 1 });
+      await tick();
+      stream.send({ data: 2 });
+      stream.close();
+    }
+    @Post('/ndjson', body) async *ndjson() {
+      for (let i = 1; i <= 3; i++) {
+        await tick();
+        yield { i };
+      }
+    }
+    @Post('/late', body) async late(ctx: Context) {
+      const closed = once(ctx.res, 'close');
+      entered.resolve();
+      await closed;
+      seen.resolve(state(ctx));
+    }
+    @Post('/listening', body) async listening(ctx: Context) {
+      const before = state(ctx);
+      ctx.signal.addEventListener('abort', () => seen.resolve(state(ctx)), { once: true });
+      entered.resolve();
+      if (before.aborted) seen.reject(new Error('o signal nasceu cancelado'));
+      await seen.promise;
+    }
+  }
+
+  const app = createApp({ logger: false, shutdown: false }).mount(Posts);
+  app.onError((_err, ctx) => seen.resolve(state(ctx)));
+  let server: http.Server;
+  let url = '';
+
+  before(async () => {
+    server = (await app.listen(0)) as http.Server;
+    url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+  after(async () => {
+    await app.close(0);
+  });
+
+  it('POST JSON com o cliente conectado: signal ativo (listen e inject)', async () => {
+    const expected = { before: active, after: active };
+    assert.deepEqual(await (await fetch(`${url}/json`, json)).json(), expected);
+    assert.deepEqual((await app.inject({ method: 'POST', url: '/json', body: { n: 1 } })).json(), expected);
+  });
+
+  it('upload com files e o cliente conectado: signal ativo (listen e inject)', async () => {
+    const form = new FormData();
+    form.append('arq', new Blob(['abc']), 'a.txt');
+    const encoded = new Response(form);
+    const headers = { 'content-type': encoded.headers.get('content-type') ?? '' };
+    const payload = Buffer.from(await encoded.arrayBuffer());
+    const real = await fetch(`${url}/upload`, { method: 'POST', headers, body: payload });
+    assert.deepEqual(await real.json(), active);
+    const injected = await app.inject({ method: 'POST', url: '/upload', headers, body: payload });
+    assert.deepEqual(injected.json(), active);
+  });
+
+  it('POST com ctx.sse() entrega os eventos (listen e inject)', async () => {
+    const expected = 'data: 1\n\ndata: 2\n\n';
+    assert.equal(await (await fetch(`${url}/sse`, json)).text(), expected);
+    assert.equal((await app.inject({ method: 'POST', url: '/sse', body: { n: 1 } })).body, expected);
+  });
+
+  it('POST com NDJSON entrega todas as linhas (listen e inject)', async () => {
+    const expected = '{"i":1}\n{"i":2}\n{"i":3}\n';
+    assert.equal(await (await fetch(`${url}/ndjson`, json)).text(), expected);
+    assert.equal((await app.inject({ method: 'POST', url: '/ndjson', body: { n: 1 } })).body, expected);
+  });
+
+  /** Envia o body inteiro e derruba a conexão quando o handler já o recebeu. */
+  async function postThenDisconnect(path: string) {
+    reset();
+    const req = http.request(`${url}${path}`, { method: 'POST', headers: json.headers });
+    req.on('error', () => {});
+    req.end(json.body);
+    await entered.promise;
+    req.destroy();
+    return seen.promise;
+  }
+
+  it('queda depois do body lido, antes do primeiro acesso: o signal nasce cancelado', async () => {
+    assert.deepEqual(await postThenDisconnect('/late'), gone);
+  });
+
+  it('queda depois do body lido, com o signal já acessado: o evento abort dispara', async () => {
+    assert.deepEqual(await postThenDisconnect('/listening'), gone);
+  });
+
+  it('queda no meio do body: signal cancelado no onError', async () => {
+    reset();
+    // O servidor já recebeu os headers, e o corpo declarado nunca chega inteiro.
+    server.once('request', () => entered.resolve());
+    const req = http.request(`${url}/json`, { method: 'POST', headers: { ...json.headers, 'content-length': '100' } });
+    req.on('error', () => {});
+    req.write('{"n":');
+    await entered.promise;
+    req.destroy();
+    assert.deepEqual(await seen.promise, gone);
+  });
+
+  describe('HTTP/2 com app.callback()', () => {
+    const h2 = http2.createServer(app.callback() as unknown as (req: http2.Http2ServerRequest, res: http2.Http2ServerResponse) => void);
+    let client: http2.ClientHttp2Session;
+
+    before(async () => {
+      await new Promise<void>((resolve) => h2.listen(0, '127.0.0.1', resolve));
+      client = http2.connect(`http://127.0.0.1:${(h2.address() as AddressInfo).port}`);
+    });
+    after(async () => {
+      client.close();
+      await new Promise((resolve) => h2.close(resolve));
+    });
+
+    const post = (path: string) => {
+      const stream = client.request({ ':method': 'POST', ':path': path, 'content-type': 'application/json' });
+      stream.on('error', () => {});
+      stream.setEncoding('utf8');
+      stream.end(json.body);
+      return stream;
+    };
+
+    it('POST conectado: signal ativo', async () => {
+      let data = '';
+      const stream = post('/json');
+      stream.on('data', (chunk) => {
+        data += chunk;
+      });
+      await once(stream, 'end');
+      assert.deepEqual(JSON.parse(data), { before: active, after: active });
+    });
+
+    it('stream cancelado depois do body lido, antes do primeiro acesso: signal cancelado', async () => {
+      reset();
+      const stream = post('/late');
+      await entered.promise;
+      stream.close(http2.constants.NGHTTP2_CANCEL);
+      assert.deepEqual(await seen.promise, gone);
+    });
   });
 });
