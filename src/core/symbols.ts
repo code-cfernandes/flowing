@@ -26,3 +26,5 @@ export const kHooks = Symbol('flowing.hooks');
 export const kContracts = Symbol('flowing.contracts');
 /** @internal Arquivos recebidos de um upload (F-46), lidos por `ctx.file()`/`ctx.files()`. */
 export const kFiles = Symbol('flowing.files');
+/** @internal Recurso com `close()` que um middleware carrega; o app o fecha no `onClose` (S-13). */
+export const kResource = Symbol('flowing.resource');
