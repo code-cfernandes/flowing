@@ -472,3 +472,11 @@ request id → onRequest (observação) → Host → headers de segurança → h
 - **Fases do erro:** ganham um prefixo opcional, `middleware`/`guard` (beforeBody) antes de `validation` (body).
 - **Recusa com corpo pendente:** se a etapa lança e o corpo declarado não chegou inteiro, a resposta leva `Connection: close` (só HTTP/1.x). A decisão é adiada uma volta do event loop, porque uma recusa imediata acontece antes de o parser do Node entregar o corpo que veio no mesmo pacote dos headers.
 - **Testes:** `test/features/before-body.test.ts` e `test/core/invariants.test.ts`.
+
+## Prazo do handler (F-54)
+
+- **Invariante:** o prazo só existe no ramo assíncrono do handler. Handler síncrono e prazo `0` não criam timer, Promise extra nem campo no `Context`.
+- **Só até a resposta começar:** com `ctx.sent` ou `res.headersSent`, o timer não faz nada (SSE, downloads).
+- **Ordem no estouro:** rejeitar a etapa com o 503 **antes** de cancelar o `ctx.signal`; senão o `AbortError` do handler vence e vira 500.
+- **O timer é por requisição e sempre limpo** quando o handler termina. A closure fica em `core/deadline.ts`, fora do caminho síncrono de `route-program.ts`.
+- **Testes:** `test/features/handler-timeout.test.ts`.

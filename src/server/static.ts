@@ -196,6 +196,8 @@ export async function sendResolvedFile(
 export async function sendFile(ctx: Context, path: string, opts: SendFileOptions = {}): Promise<void> {
   // Como `ctx.json()`/`ctx.send()`: depois que a resposta saiu, um novo envio é ignorado (sem mexer nos headers).
   if (ctx.sent) return;
+  const expired = () => ctx.abortReason === 'TIMEOUT';
+  const startedLate = expired();
   let full: string | undefined;
   if (opts.root !== undefined) {
     full = await insideRoot(resolveRoot(opts.root), path, 'deny');
@@ -205,6 +207,8 @@ export async function sendFile(ctx: Context, path: string, opts: SendFileOptions
   }
   const s = full ? await fileStat(full) : undefined;
   if (!full || !s?.isFile()) throw notFound();
+  // O prazo do handler estourou enquanto o arquivo era conferido, ou o 503 já saiu num envio tardio (F-54).
+  if (expired() && (!startedLate || ctx.sent)) return;
   await sendResolvedFile(ctx, full, s, opts);
 }
 

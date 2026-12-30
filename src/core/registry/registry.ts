@@ -109,7 +109,8 @@ export class RouteRegistry {
     const done: { method: string; path: string; host: string | undefined }[] = [];
     try {
       for (const { owner, route, hosts } of batch) {
-        (route as CompiledRoute & { run?: unknown }).run ??= buildRouteProgram(route, this.core.serializers, this.core.uploads);
+        const timeout = this.core.opts.timeouts?.handlerTimeout;
+        (route as CompiledRoute & { run?: unknown }).run ??= buildRouteProgram(route, this.core.serializers, this.core.uploads, timeout);
         for (const host of hosts) {
           try {
             this.router.on(route.method, route.path, withInfo(route, host), host);

@@ -122,7 +122,7 @@ describe('F-38 · motivo tipado do cancelamento', () => {
         return new Promise(() => {}); // nunca responde: o cliente desiste
       }
     }
-    const app = createApp({ logger: false, shutdown: false });
+    const app = createApp({ logger: false, shutdown: false, timeouts: { handlerTimeout: 0 } });
     app.mount(R);
     const server = await app.listen(0);
     // Roda mesmo se o teste estourar o tempo: um servidor aberto seguraria o processo de teste.
@@ -148,7 +148,7 @@ describe('F-38 · motivo tipado do cancelamento', () => {
         ctx.signal.addEventListener('abort', () => (code = ctx.abortReason));
       }
     }
-    const app = createApp({ logger: false, shutdown: false });
+    const app = createApp({ logger: false, shutdown: false, timeouts: { handlerTimeout: 0 } });
     app.mount(R);
     const server = await app.listen(0);
     await new Promise<void>((resolve) => {
@@ -208,7 +208,7 @@ describe('F-38 · onRequest e onResponse: exatamente uma vez em todos os caminho
   function observed(opts: Parameters<typeof createApp>[0] = {}) {
     const starts: string[] = [];
     const ends: { path: string; info: ResponseInfo }[] = [];
-    const app = createApp({ logger: false, shutdown: false, ...opts });
+    const app = createApp({ logger: false, shutdown: false, timeouts: { handlerTimeout: 0 }, ...opts });
     app.onRequest((ctx) => void starts.push(ctx.path));
     app.onResponse((ctx, info) => void ends.push({ path: ctx.path, info }));
     app.mount(Paths).health();

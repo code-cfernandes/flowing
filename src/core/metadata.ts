@@ -49,6 +49,8 @@ export interface MethodMetadata {
   guards: Guard[];
   /** `@OnSend`, `@OnResponse` e `@OnError` no método (F-43). */
   hooks: ScopedHooks;
+  /** `@Timeout` no método (F-54). */
+  timeout?: number;
 }
 
 export interface RouterMetadata {
@@ -62,6 +64,8 @@ export interface RouterMetadata {
   guards: Guard[];
   /** Hooks da classe (F-43). */
   hooks: ScopedHooks;
+  /** `@Timeout` na classe (F-54). */
+  timeout?: number;
 }
 
 /**
@@ -90,6 +94,7 @@ export function getOrCreateMetadata(meta: DecoratorMetadataObject): RouterMetada
     middlewares: [...(inherited?.middlewares ?? [])],
     guards: [...(inherited?.guards ?? [])],
     hooks: concatHooks(inherited?.hooks ?? emptyHooks()),
+    ...(inherited?.timeout === undefined ? {} : { timeout: inherited.timeout }),
   };
   meta[ROUTER_METADATA] = own;
   return own;

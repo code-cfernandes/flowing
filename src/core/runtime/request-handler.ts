@@ -6,6 +6,7 @@ import { compileChain, type Step } from '../compose.ts';
 import { type BodyParser, bodyReader } from '../body-parser.ts';
 import { isJsonContentType, mediaType } from '../../utils/content-type.ts';
 import { buildRouteProgram } from '../registry/route-program.ts';
+import { lateSendOf } from '../deadline.ts';
 import { kHooks, kPhase, kRoute, kRouted } from '../symbols.ts';
 import { parseTraceparent } from '../../utils/trace-context.ts';
 import { Context } from '../context.ts';
@@ -255,19 +256,36 @@ export class RequestHandler {
     ctx[kPhase] = 'middleware';
     const step = this.chain()(ctx);
     if (step) return step.then(() => this.checkRouted(ctx));
-    this.checkRouted(ctx);
-    return undefined;
+    return this.checkRouted(ctx);
   }
 
   /**
    * Um middleware global que não chama next() e não responde: a rota não roda (antes, rodava mesmo assim).
    * Para a requisição não ficar sem resposta, 404, como no Koa.
    */
-  private checkRouted(ctx: Context): void {
+  private checkRouted(ctx: Context): Step {
     if (!ctx[kRouted] && !ctx.sent) {
       ctx.log.warn({ method: ctx.method, path: ctx.path }, 'a global middleware neither called next() nor sent a response');
       sendProblem(ctx, problem(404, undefined, { code: 'NOT_FOUND' }), this.core.opts.formatError);
+      return undefined;
     }
+    return ctx.abortReason === 'TIMEOUT' ? this.answerTimeout(ctx) : undefined;
+  }
+
+  /**
+   * A cadeia terminou depois do prazo (F-54): um middleware tratou o erro. Se nada foi enviado (nem está sendo, por um
+   * `sendFile()` esperado), o 503 sai aqui, para a requisição não ficar pendurada.
+   */
+  private answerTimeout(ctx: Context): Step {
+    const answer = (): void => {
+      if (ctx.sent || ctx.res.headersSent) return;
+      sendProblem(ctx, problem(503, 'Handler timed out', { code: 'HANDLER_TIMEOUT' }), this.core.opts.formatError);
+      ctx.log.warn({ method: ctx.method, path: ctx.path }, 'a middleware handled the handler timeout but sent no response');
+    };
+    const sending = lateSendOf(ctx);
+    if (sending) return sending.then(answer, answer);
+    answer();
+    return undefined;
   }
 
   /**
@@ -319,7 +337,8 @@ export class RequestHandler {
       this.observer.routed(ctx, info);
     }
     // O programa é montado no commit do registro; o fallback cobre rotas registradas por fora dele.
-    const run = (match.route.run ??= buildRouteProgram(match.route, this.core.serializers, this.core.uploads));
+    const { serializers, uploads, opts } = this.core;
+    const run = (match.route.run ??= buildRouteProgram(match.route, serializers, uploads, opts.timeouts?.handlerTimeout));
     return run(ctx);
   }
 

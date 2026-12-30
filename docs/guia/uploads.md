@@ -74,6 +74,8 @@ Até o handler, o arquivo fica num temporário com nome gerado, apagado quando a
 Termine de ler o `stream()` (salvar no disco, enviar para o S3) **antes** de o handler retornar, com `await`. Não guarde o arquivo para ler depois, numa fila ou num `setTimeout`: o temporário é apagado assim que a resposta sai. Para processar depois, copie-o primeiro para um lugar seu.
 :::
 
+O envio do arquivo pelo cliente não conta no prazo do handler. O processamento conta: se ele levar mais de 30s (`timeouts.handlerTimeout`), a resposta é 503 e o temporário é apagado; aumente o prazo da rota com `@Timeout(ms)`.
+
 ## Conferência do conteúdo
 
 Com `types`, o FlowingTS confere o tipo declarado e também os primeiros bytes do arquivo, com a [`magic-bytes.js`](https://github.com/LarsKoelpin/magic-bytes): um executável enviado como `relatorio.pdf` é recusado. A conferência lê uma cópia do começo do arquivo; o `stream()` entregue ao handler começa do primeiro byte.

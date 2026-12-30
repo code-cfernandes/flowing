@@ -32,7 +32,7 @@ app
   | `status`              | Status enviado                                                                                                                           |
   | `ms`                  | Duração total, até o fim da resposta ou o cancelamento                                                                                   |
   | `outcome`             | `completed`, `aborted` (cancelada antes do fim) ou `error` (respondida com 5xx)                                                          |
-  | `abortReason`         | `CLIENT_DISCONNECTED` ou `SHUTDOWN`, quando cancelada                                                                                    |
+  | `abortReason`         | `CLIENT_DISCONNECTED`, `SHUTDOWN` ou `TIMEOUT` (503 pelo prazo do handler), quando cancelada                                             |
   | `ttfbMs`              | Tempo até os headers saírem. Em SSE e NDJSON é a latência real; `ms` mede a conexão inteira. Ausente num servidor próprio (`callback()`) |
   | `streaming`           | Resposta em stream: SSE, NDJSON, `Readable` ou arquivo                                                                                   |
   | `route`               | A rota que atendeu (o mesmo `ctx.route`); ausente em 404, 405, healthcheck e OpenAPI                                                     |

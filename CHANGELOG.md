@@ -9,6 +9,15 @@ e a _patch_ só com correções.
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Prazo de execução do handler (F-54):** `timeouts.handlerTimeout`, `@Timeout(ms)` na classe ou no método e a opção `timeout` de `group()`, `mount()` e da rota manual. Estourado antes de a resposta começar, o cliente recebe 503 `HANDLER_TIMEOUT`, o `ctx.signal` é cancelado com `code: 'TIMEOUT'` e o `onResponse` recebe `outcome: 'aborted'`. Só o handler assíncrono é coberto: não valem para o prazo o body, o upload, o `beforeBody`, os middlewares, os guards nem as respostas já iniciadas (SSE, NDJSON, `Readable`, arquivos). Um middleware que trata o erro do prazo precisa responder com `await`; sem resposta (inclusive um `ctx.sendFile()` sem `await`), o app envia o 503.
+
+### Alterado
+
+- **O handler tem prazo de 30 s por padrão.** **Migração:** se algum handler leva mais que isso para começar a responder (relatórios, chamadas a LLM), aumente o prazo da rota com `@Timeout(ms)`, ou use `createApp({ timeouts: { handlerTimeout: 0 } })` para o comportamento anterior. Handlers que leem `ctx.req` direto contam o recebimento no prazo.
+  - **503 não desfaz efeitos:** o handler que ignora o `ctx.signal` continua rodando e pode gravar depois de o cliente receber o erro; uma nova tentativa duplica a operação. Passe o `ctx.signal` adiante, configure o timeout do driver e use chave de idempotência.
+
 ## [0.22.1] - 2026-12-30
 
 ### Corrigido

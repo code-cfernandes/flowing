@@ -31,6 +31,7 @@ import {
 import { sendFile, type SendFileOptions } from '../server/static.ts';
 import { openSse, type SseOptions, type SseStream } from './streaming/sse.ts';
 import { type Contracts, NATIVE_CONTRACTS } from './contracts.ts';
+import { discardLate, isCancelling, onDemand, trackLateSend } from './deadline.ts';
 
 export type { ClientCertificate } from '../utils/client-certificate.ts';
 export type { SseEvent, SseOptions, SseStream } from './streaming/sse.ts';
@@ -301,8 +302,8 @@ export class Context<S extends RouteSchemas | string = RouteSchemas> {
   private abortController: AbortController | undefined;
 
   /**
-   * Cancelado quando o cliente desconecta antes do fim da resposta, ou quando o app está encerrando
-   * (F-13). Passe para consultas e `fetch` longos: `db.query(sql, { signal: ctx.signal })`.
+   * Cancelado quando o cliente desconecta antes do fim da resposta, quando o app está encerrando, ou quando o
+   * handler estoura o prazo (F-13, F-54). Passe para consultas e `fetch` longos: `db.query(sql, { signal: ctx.signal })`.
    */
   get signal(): AbortSignal {
     if (!this.abortController) {
@@ -326,7 +327,7 @@ export class Context<S extends RouteSchemas | string = RouteSchemas> {
   }
 
   /**
-   * Por que esta requisição foi cancelada (`CLIENT_DISCONNECTED`, `SHUTDOWN`), ou `undefined` se não foi.
+   * Por que esta requisição foi cancelada (`CLIENT_DISCONNECTED`, `SHUTDOWN`, `TIMEOUT`), ou `undefined` se não foi.
    * Atalho tipado para `ctx.signal.reason.code` (F-38).
    */
   get abortReason(): AbortCode | undefined {
@@ -371,6 +372,11 @@ export class Context<S extends RouteSchemas | string = RouteSchemas> {
    * Arquivo inexistente responde 404.
    */
   sendFile(path: string, opts?: SendFileOptions): Promise<void> {
+    // Depois do prazo (F-54), só envia se alguém esperar: um sendFile() sem await do handler atrasado não faz nada.
+    if (this.abortReason === 'TIMEOUT') {
+      const self = this as unknown as Context;
+      return onDemand(() => trackLateSend(self, sendFile(self, path, opts)));
+    }
     // O app aguarda este envio mesmo que o handler esqueça o `await`/`return`: sem isso, a resposta sairia
     // vazia e um erro (404, por exemplo) viraria um unhandledRejection.
     const pending = sendFile(this as unknown as Context, path, opts);
@@ -509,7 +515,7 @@ export class Context<S extends RouteSchemas | string = RouteSchemas> {
    * Depois disso o framework não escreve mais nada na resposta.
    */
   get sent(): boolean {
-    return this.streaming || this.res.writableEnded;
+    return this.streaming || this.res.writableEnded || isCancelling(this as unknown as Context);
   }
 
   /** Lê um header da requisição (case-insensitive). Headers repetidos são unidos com `, `. */
@@ -564,7 +570,11 @@ export class Context<S extends RouteSchemas | string = RouteSchemas> {
    * Para HTML, faça o escape do conteúdo dinâmico antes: o framework não faz isso por você (S-02).
    */
   send(body: unknown, contentType?: string): this {
-    if (this.sent) return this;
+    if (this.sent) {
+      // Um stream enviado depois do prazo (F-54) não pode ficar com o descritor aberto.
+      if (this.abortReason === 'TIMEOUT') discardLate(this as unknown as Context, body);
+      return this;
+    }
     if (contentType) this.res.setHeader('Content-Type', contentType);
     return this.dispatch(body, 'auto');
   }

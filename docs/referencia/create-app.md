@@ -15,13 +15,19 @@
 | `trustProxy`      | `false`               | `true` ou o número de proxies: `ctx.ip`/`host`/`protocol` passam a usar os `X-Forwarded-*` |
 | `allowedHosts`    | qualquer host válido  | Lista de hosts (string ou RegExp); os demais recebem 400                                   |
 | `formatError`     | Problem Details       | `(problem, ctx) => corpo`, para personalizar o corpo de todos os erros                     |
-| `timeouts`        | 30s / 10s / 5s        | `requestTimeout`, `headersTimeout`, `keepAliveTimeout`                                     |
+| `timeouts`        | 30s / 10s / 5s        | `requestTimeout`, `headersTimeout`, `keepAliveTimeout`, `handlerTimeout` (30s; ver abaixo) |
 | `logger`          | `consoleLogger()`     | Logger compatível com pino; `false` desliga                                                |
 | `logRequests`     | `false`               | Log de cada requisição concluída (`request completed`) ou cancelada (`request aborted`)    |
 | `telemetry`       | —                     | O `@opentelemetry/api` da aplicação: spans e métricas HTTP                                 |
 | `requestId`       | header `x-request-id` | `header`, `trustIncoming`, `generate`                                                      |
 
 Métodos do app: `use()`, `beforeBody()`, `mount()`, `group()`, `static()`, `health()`, `openapi()`, `openapiDocument()`, `onRequest()`, `onError()`, `onSend()`, `onResponse()`, `onClose()`, `listen()`, `close()`, `callback()`, `inject()`, `log`. O `mount()` devolve um `MountedGroup`, com os verbos do mapeamento manual e os mesmos métodos do app, para continuar o encadeamento.
+
+`timeouts.handlerTimeout` é o prazo, em ms, para o **handler assíncrono começar a responder**; `0` desliga. Estourado, o app loga `handler timed out`, responde 503 `HANDLER_TIMEOUT` e cancela o `ctx.signal` (`code: 'TIMEOUT'`). Refine com `@Timeout(ms)` na classe ou no método, ou com a opção `timeout` do `group()`, do `mount()` e da rota manual; vale o primeiro definido, do mais específico para o mais externo: rota manual, método, classe, `mount()`, `group()` (o interno vence), app. Aceita inteiros de `0` a `2147483647`.
+
+**Não cobre:** leitura do body e upload, `beforeBody`, middlewares, guards, handler síncrono e respostas já iniciadas (SSE, NDJSON, `Readable`, arquivos).
+
+**503 não significa que nada aconteceu:** o JavaScript não interrompe o handler. Um `POST` que ignora o `ctx.signal` pode gravar depois de o cliente receber o erro, e uma nova tentativa duplica a operação. Passe o `ctx.signal` adiante, configure o timeout do driver e use chave de idempotência. O prazo libera a resposta, não a conexão do banco.
 
 `beforeBody({ middlewares, guards })` registra o que roda **antes** da leitura do body, com pelo menos uma das duas opções (veja [Antes do body](../guia/middlewares-e-guards#antes-do-body-beforebody)). Chamadas se somam na ordem.
 
