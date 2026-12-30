@@ -38,6 +38,20 @@ function compileParsers(parsers: Readonly<Record<string, BodyParser>> | undefine
 }
 
 /**
+ * HTTP/2: o cliente manda `:authority` no lugar do `Host` (F-34). Ele vira o `host` da requisição, para o
+ * `allowedHosts`, os virtual hosts e o `ctx.url` valerem como no HTTP/1.1. Devolve `false` se os dois vierem com
+ * valores diferentes (RFC 9113 §8.3.1).
+ */
+function applyAuthority(req: http.IncomingMessage): boolean {
+  const authority = req.headers[':authority'];
+  if (typeof authority !== 'string') return true;
+  const host = req.headers.host;
+  if (host !== undefined && host.toLowerCase() !== authority.toLowerCase()) return false;
+  req.headers.host = authority;
+  return true;
+}
+
+/**
  * Pipeline da requisição: rastreamento, request id, validação do `Host`, headers de segurança, healthchecks,
  * middlewares globais, OpenAPI, roteamento, pipeline da rota e erros.
  */
@@ -102,13 +116,15 @@ export class RequestHandler {
       if (header) res.setHeader(header, id);
 
       try {
+        // Antes do Context, que lê o `host` dos headers.
+        const sameAuthority = req.httpVersionMajor !== 2 || applyAuthority(req);
         const ctx = new Context(req, res, contextOptions, id);
         // Antes da validação do Host: toda requisição observada no início também é observada no fim.
         observer.start(ctx, started);
         // S-09: Host ausente, malformado ou fora da lista permitida → 400, antes de qualquer middleware.
         // Exceção: healthchecks aceitam qualquer host válido, porque sondas chegam com o IP do pod.
         const healthProbe = this.framework.health?.bypassesHostCheck(ctx.method, ctx.path) ?? false;
-        if (!ctx.host || (this.core.allowedHosts && !healthProbe && !this.core.allowedHosts(ctx.hostname, ctx.host))) {
+        if (!sameAuthority || !ctx.host || (this.core.allowedHosts && !healthProbe && !this.core.allowedHosts(ctx.hostname, ctx.host))) {
           this.core.applySecurityHeaders?.(res);
           sendProblem(ctx, problem(400, 'Invalid Host header', { code: 'INVALID_HOST' }), this.core.opts.formatError);
           return;
