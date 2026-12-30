@@ -9,6 +9,8 @@ e a _patch_ só com correções.
 
 ## [Não lançado]
 
+## [0.22.0] - 2026-12-30
+
 ### Adicionado
 
 - **`app.beforeBody({ middlewares, guards })` (F-53):** roda antes da leitura do body, para recusar por rate limit, CORS ou credencial sem receber nem parsear o corpo. `rateLimit()`, `cors()`, `csrf()`, `bearerAuth()` e `basicAuth()` funcionam ali sem mudança, e o `close()` do store do `rateLimit()` é chamado no `app.close()`. Vale para o app inteiro (ainda não houve roteamento). Uma recusa com o corpo ainda chegando responde com `Connection: close`. Apps sem `beforeBody` não mudam.
@@ -685,7 +687,8 @@ Primeira versão pública.
 - Node.js 22 ou superior.
 - TypeScript 5.2 ou superior, com decorators padrão (TC39), sem `experimentalDecorators`.
 
-[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.21.0...HEAD
+[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/code-cfernandes/flowing/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/code-cfernandes/flowing/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/code-cfernandes/flowing/compare/v0.19.2...v0.20.0
 [0.19.2]: https://github.com/code-cfernandes/flowing/compare/v0.19.1...v0.19.2
