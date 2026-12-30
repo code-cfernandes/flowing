@@ -9,6 +9,8 @@ e a _patch_ só com correções.
 
 ## [Não lançado]
 
+## [0.22.1] - 2026-12-30
+
 ### Corrigido
 
 - **`ctx.signal` nascia cancelado depois que o body era lido (B-15):** num `POST` com o cliente conectado (JSON, upload com `files` ou leitura manual de `ctx.req`), o signal já vinha com `CLIENT_DISCONNECTED`. Com isso, `fetch` e consultas que o recebiam eram cancelados na hora, `ctx.sse()` fechava ao abrir, NDJSON respondia 200 com o corpo vazio, e `ctx.abortReason`, o `outcome` do `onResponse`, o log `request aborted` e a métrica `flowing.request.aborted` indicavam um abort que não houve. A desconexão real continua cancelando.
@@ -691,7 +693,8 @@ Primeira versão pública.
 - Node.js 22 ou superior.
 - TypeScript 5.2 ou superior, com decorators padrão (TC39), sem `experimentalDecorators`.
 
-[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.22.0...HEAD
+[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.22.1...HEAD
+[0.22.1]: https://github.com/code-cfernandes/flowing/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/code-cfernandes/flowing/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/code-cfernandes/flowing/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/code-cfernandes/flowing/compare/v0.19.2...v0.20.0
