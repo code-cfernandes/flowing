@@ -9,6 +9,11 @@ e a _patch_ só com correções.
 
 ## [Não lançado]
 
+### Adicionado
+
+- **`app.beforeBody({ middlewares, guards })` (F-53):** roda antes da leitura do body, para recusar por rate limit, CORS ou credencial sem receber nem parsear o corpo. `rateLimit()`, `cors()`, `csrf()`, `bearerAuth()` e `basicAuth()` funcionam ali sem mudança, e o `close()` do store do `rateLimit()` é chamado no `app.close()`. Vale para o app inteiro (ainda não houve roteamento). Uma recusa com o corpo ainda chegando responde com `Connection: close`. Apps sem `beforeBody` não mudam.
+  - **Se você usa `app.use(rateLimit())`:** com o body lido antes, requisições com JSON inválido, acima do `bodyLimit` ou incompletas não são contadas pelo limitador. Para contá-las, mova o `rateLimit()` (e o `cors()`, para os 400 e 413 levarem os headers) para `app.beforeBody({ middlewares })`, sem deixá-los também no `use()`.
+
 ## [0.21.0] - 2026-12-30
 
 ### Mudou

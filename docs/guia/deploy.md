@@ -14,7 +14,7 @@ const app = createApp({
   securityHeaders: { strictTransportSecurity: true }, // HSTS: só com HTTPS na frente
   shutdown: { drainDelayMs: 5_000, timeoutMs: 10_000 },
 })
-  .use(rateLimit({ max: 100, windowMs: 60_000 }))
+  .beforeBody({ middlewares: [rateLimit({ max: 100, windowMs: 60_000 })] }) // antes de ler o body
   .mount(UserRoutes)
   .health({ checks: { db: () => db.ping() } });
 

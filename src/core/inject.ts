@@ -56,6 +56,8 @@ export function inject(listener: Listener, opts: InjectOptions): Promise<InjectR
     req.headers = headers;
     if (payload) req.push(payload);
     req.push(null);
+    // O corpo já está inteiro: sem isto, pareceria uma requisição com corpo pendente (F-53).
+    req.complete = true;
 
     const res = new http.ServerResponse(req);
     // O instante dos headers, para o `ttfbMs` (F-38); no `listen()`, quem grava é o protótipo da resposta.

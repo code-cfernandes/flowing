@@ -16,7 +16,7 @@ import type { ListenOptions } from './app.ts';
 import type { Logger } from './logger.ts';
 import type { Middleware } from './compose.ts';
 import type { OnSendHook } from './context.ts';
-import type { OnCloseHook, OnErrorHook, OnRequestHook, OnResponseHook } from './app.ts';
+import type { BeforeBodyOptions, OnCloseHook, OnErrorHook, OnRequestHook, OnResponseHook } from './app.ts';
 import type { OpenAPIOptions } from '../openapi/generate.ts';
 import type { HealthOptions } from './health.ts';
 import type { StaticOptions } from '../server/static.ts';
@@ -93,6 +93,9 @@ export class MountedGroup<T extends object> {
   }
   use(mw: Middleware): FlowingApp {
     return this.app.use(mw);
+  }
+  beforeBody(options: BeforeBodyOptions): FlowingApp {
+    return this.app.beforeBody(options);
   }
   openapi(opts?: OpenAPIOptions): FlowingApp {
     return this.app.openapi(opts);

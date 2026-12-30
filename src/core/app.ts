@@ -31,7 +31,15 @@ import { consoleLogger, silentLogger, type Logger } from './logger.ts';
 import { createTelemetry } from './telemetry.ts';
 import { buildSecurityHeaders } from '../middlewares/security-headers.ts';
 import type { AppCore } from './app/core.ts';
-import type { AppOptions, ListenOptions, OnCloseHook, OnErrorHook, OnRequestHook, OnResponseHook } from './app/options.ts';
+import type {
+  AppOptions,
+  BeforeBodyOptions,
+  ListenOptions,
+  OnCloseHook,
+  OnErrorHook,
+  OnRequestHook,
+  OnResponseHook,
+} from './app/options.ts';
 import { FrameworkRoutes } from './registry/framework-routes.ts';
 import { RouteRegistry } from './registry/registry.ts';
 import { RequestHandler } from './runtime/request-handler.ts';
@@ -40,9 +48,11 @@ import { ServerLifecycle } from './runtime/server.ts';
 import { routeHooks } from './hooks.ts';
 import { NATIVE_CONTRACTS } from './contracts.ts';
 import { trackResources } from './resources.ts';
+import { kPhase } from './symbols.ts';
 
 export type {
   AppOptions,
+  BeforeBodyOptions,
   ListenOptions,
   OnCloseHook,
   OnErrorHook,
@@ -80,6 +90,7 @@ export class FlowingApp {
       opts,
       log: this.log,
       middlewares: [],
+      beforeBody: [],
       errorHandlers: [],
       onSendHooks: [],
       onRequestHooks: [],
@@ -109,6 +120,33 @@ export class FlowingApp {
   use(mw: Middleware): this {
     this.core.middlewares.push(mw);
     trackResources(this.core, [mw]);
+    return this;
+  }
+
+  /**
+   * Middlewares e guards que rodam **antes da leitura do body** (F-53), e portanto antes de qualquer `use()`: recusar
+   * por rate limit ou credencial sem receber nem parsear o corpo. O `next()` inclui a leitura do body, os globais e a
+   * rota. Vale para todas as rotas (ainda não houve roteamento); healthchecks não passam. Chamadas se somam na ordem.
+   *
+   * ```ts
+   * app.beforeBody({ middlewares: [cors({ origin }), rateLimit({ max: 100 })], guards: [bearerAuth({ verify })] });
+   * ```
+   */
+  beforeBody(options: BeforeBodyOptions): this {
+    const added: Middleware[] = [...(options.middlewares ?? [])];
+    if (options.guards?.length) {
+      const guards = guardsMiddleware(options.guards);
+      // Devolve a fase a `middleware`: outra chamada de `beforeBody()` pode pôr um middleware depois destes guards.
+      added.push((ctx, next) =>
+        guards(ctx, () => {
+          ctx[kPhase] = 'middleware';
+          return next();
+        }),
+      );
+    }
+    if (added.length === 0) throw new Error('[flowing] beforeBody(): pass "middlewares" or "guards".');
+    this.core.beforeBody.push(...added);
+    trackResources(this.core, added);
     return this;
   }
 

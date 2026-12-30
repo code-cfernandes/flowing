@@ -52,8 +52,17 @@ function applyAuthority(req: http.IncomingMessage): boolean {
 }
 
 /**
+ * Se a requisição declara um corpo que ainda não chegou por inteiro. Só no HTTP/1.x: no HTTP/2 não há header
+ * `Connection`, e o corpo pendente de um stream não prende a conexão.
+ */
+function bodyPending(req: http.IncomingMessage): boolean {
+  if (req.complete || req.httpVersionMajor !== 1) return false;
+  return Number(req.headers['content-length']) > 0 || req.headers['transfer-encoding'] !== undefined;
+}
+
+/**
  * Pipeline da requisição: rastreamento, request id, validação do `Host`, headers de segurança, healthchecks,
- * middlewares globais, OpenAPI, roteamento, pipeline da rota e erros.
+ * etapa de `beforeBody`, leitura do body, middlewares globais, OpenAPI, roteamento, pipeline da rota e erros.
  */
 export class RequestHandler {
   constructor(
@@ -148,6 +157,9 @@ export class RequestHandler {
 
   /** Cadeia global compilada; refeita só quando `app.use()` acrescenta um middleware. */
   private globalChain: { size: number; run: (ctx: Context) => Step } | undefined;
+  private preBodyChain: { size: number; run: (ctx: Context) => Step } | undefined;
+  /** Requisições que já passaram pela etapa de `beforeBody`. */
+  private readonly pastBeforeBody = new WeakSet<Context>();
   private readonly readBody: (ctx: Context) => Promise<void> | undefined;
 
   /** O pipeline completo, como uma Promise (API pública: `app.handle()`). */
@@ -184,7 +196,55 @@ export class RequestHandler {
   }
 
   private afterHealth(ctx: Context): Step {
+    // Sem `app.beforeBody()`, só esta comparação: nenhuma Promise nem closure por requisição (F-41, F-53).
+    if (this.core.beforeBody.length === 0) return this.readThenGlobals(ctx);
+    return this.guarded(ctx);
+  }
+
+  /**
+   * A etapa de `app.beforeBody()` (F-53), com a leitura do body como fim da cadeia. Num método separado para as
+   * closures não capturarem o `ctx` no caminho sem `beforeBody`.
+   */
+  private guarded(ctx: Context): Step {
+    ctx[kPhase] = 'middleware';
+    return this.beforeBodyChain()(ctx)!.then(
+      () => this.checkRouted(ctx),
+      (err: unknown) => this.refuse(err, ctx),
+    );
+  }
+
+  /**
+   * Erro da cadeia de `beforeBody`. Se a própria etapa recusou (a leitura do body nem começou) com o corpo ainda
+   * chegando, fecha a conexão em vez de esperar por ele, como no 413 (B-12). Antes dos `onError`, que ainda podem
+   * trocar o header.
+   */
+  private async refuse(err: unknown, ctx: Context): Promise<never> {
+    if (!this.pastBeforeBody.has(ctx) && bodyPending(ctx.req)) {
+      // Uma recusa imediata chega aqui antes de o parser do Node entregar um corpo que veio no mesmo pacote dos
+      // headers: uma volta no event loop separa esse corpo (mantém o keep-alive) do que ainda está a caminho.
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      if (!ctx.res.headersSent && bodyPending(ctx.req)) ctx.res.setHeader('Connection', 'close');
+    }
+    throw err;
+  }
+
+  /** Cadeia de `beforeBody` compilada; refeita só quando `app.beforeBody()` acrescenta um middleware. */
+  private beforeBodyChain(): (ctx: Context) => Step {
+    const mws = this.core.beforeBody;
+    if (this.preBodyChain?.size !== mws.length) {
+      // Um middleware que respondeu e ainda assim chamou next(): o body não é lido e a rota não roda.
+      const terminal = (ctx: Context) => {
+        this.pastBeforeBody.add(ctx);
+        return ctx.sent ? undefined : this.readThenGlobals(ctx);
+      };
+      this.preBodyChain = { size: mws.length, run: compileChain([...mws], terminal) };
+    }
+    return this.preBodyChain.run;
+  }
+
+  private readThenGlobals(ctx: Context): Step {
     // O body chega lido aos middlewares globais (invariante 5), sem uma camada de middleware para isso.
+    // Em `beforeBody`, antes daqui, `ctx.body` é `undefined` e nenhum byte do corpo foi consumido.
     ctx[kPhase] = 'validation';
     const reading = this.readBody(ctx);
     if (reading) return reading.then(() => this.afterBody(ctx));

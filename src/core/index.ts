@@ -4,6 +4,7 @@ export {
   createApp,
   FlowingApp,
   type AppOptions,
+  type BeforeBodyOptions,
   type ListenOptions,
   type OnCloseHook,
   type OnErrorHook,

@@ -104,11 +104,11 @@ const cache =
 app.mount(products, { middlewares: [cache(60_000)] });
 ```
 
-| Fastify      | FlowingTS                                                         |
-| ------------ | ----------------------------------------------------------------- |
-| `onRequest`  | `app.onRequest` (observação) ou middlewares (para interromper)    |
-| `preHandler` | middlewares (`app.use`, `mount({ middlewares })`, `@Middlewares`) |
-| `onError`    | `app.onError`                                                     |
-| `onSend`     | `app.onSend` (síncrono)                                           |
-| `onResponse` | `app.onResponse`                                                  |
-| `onClose`    | `app.onClose`                                                     |
+| Fastify      | FlowingTS                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------- |
+| `onRequest`  | `app.onRequest` (observação) ou `app.beforeBody` (para interromper antes do body, no app inteiro) |
+| `preHandler` | middlewares (`app.use`, `mount({ middlewares })`, `@Middlewares`)                                 |
+| `onError`    | `app.onError`                                                                                     |
+| `onSend`     | `app.onSend` (síncrono)                                                                           |
+| `onResponse` | `app.onResponse`                                                                                  |
+| `onClose`    | `app.onClose`                                                                                     |

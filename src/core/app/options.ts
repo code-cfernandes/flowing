@@ -13,6 +13,8 @@ import type { SecurityHeadersOptions, SecurityPreset } from '../../middlewares/s
 import type { QueryParser } from '../../utils/query.ts';
 import type { BodyParser } from '../body-parser.ts';
 import type { Contracts } from '../contracts.ts';
+import type { Middleware } from '../compose.ts';
+import type { Guard } from '../guard.ts';
 
 /**
  * Tratamento de erros (F-04). `phase` diz em que etapa a requisição estava: `middleware`, `guard`,
@@ -57,6 +59,16 @@ export type OnResponseHook = (ctx: Context, info: ResponseInfo) => void | Promis
 export type OnRequestHook = (ctx: Context) => void;
 /** No `close()` do app (F-04). */
 export type OnCloseHook = () => void | Promise<void>;
+
+/**
+ * A etapa de `app.beforeBody()` (F-53): roda antes da leitura do body, com `ctx.body` ainda `undefined`, para recusar
+ * sem pagar pelo corpo. Também roda antes do roteamento (sem `ctx.route` nem `ctx.params`), então vale para todas as
+ * rotas. Numa chamada, os `middlewares` rodam antes dos `guards`.
+ */
+export interface BeforeBodyOptions {
+  middlewares?: readonly Middleware[];
+  guards?: readonly Guard[];
+}
 
 export interface ListenOptions {
   /** Padrão: 3000. Use 0 para uma porta livre aleatória. */

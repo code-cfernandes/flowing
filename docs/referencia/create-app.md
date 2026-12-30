@@ -21,6 +21,8 @@
 | `telemetry`       | —                     | O `@opentelemetry/api` da aplicação: spans e métricas HTTP                                 |
 | `requestId`       | header `x-request-id` | `header`, `trustIncoming`, `generate`                                                      |
 
-Métodos do app: `use()`, `mount()`, `group()`, `static()`, `health()`, `openapi()`, `openapiDocument()`, `onRequest()`, `onError()`, `onSend()`, `onResponse()`, `onClose()`, `listen()`, `close()`, `callback()`, `inject()`, `log`. O `mount()` devolve um `MountedGroup`, com os verbos do mapeamento manual e os mesmos métodos do app, para continuar o encadeamento.
+Métodos do app: `use()`, `beforeBody()`, `mount()`, `group()`, `static()`, `health()`, `openapi()`, `openapiDocument()`, `onRequest()`, `onError()`, `onSend()`, `onResponse()`, `onClose()`, `listen()`, `close()`, `callback()`, `inject()`, `log`. O `mount()` devolve um `MountedGroup`, com os verbos do mapeamento manual e os mesmos métodos do app, para continuar o encadeamento.
+
+`beforeBody({ middlewares, guards })` registra o que roda **antes** da leitura do body, com pelo menos uma das duas opções (veja [Antes do body](../guia/middlewares-e-guards#antes-do-body-beforebody)). Chamadas se somam na ordem.
 
 O body só é lido como JSON quando o `Content-Type` é `application/json` ou `application/*+json`.

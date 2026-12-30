@@ -17,6 +17,8 @@ export interface AppCore {
   readonly opts: AppOptions;
   readonly log: Logger;
   readonly middlewares: Middleware[];
+  /** Middlewares de `app.beforeBody()` (F-53), antes da leitura do body; os guards entram como um middleware. */
+  readonly beforeBody: Middleware[];
   readonly errorHandlers: OnErrorHook[];
   readonly onSendHooks: OnSendHook[];
   readonly onRequestHooks: OnRequestHook[];

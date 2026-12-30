@@ -155,6 +155,36 @@ describe('invariante 5 · body disponível nos middlewares globais', () => {
   });
 });
 
+describe('invariante 5 · em beforeBody o body ainda não foi lido (F-53)', () => {
+  it('ctx.body é undefined e nenhum byte do corpo foi consumido; nos globais, já está lido', async () => {
+    const seen: unknown[] = [];
+    @Router('/')
+    class B {
+      @Post('/b') b(ctx: Context) {
+        return ctx.body;
+      }
+    }
+    const res = await createApp({ logger: false })
+      .use((ctx, next) => {
+        seen.push(ctx.body);
+        return next();
+      })
+      .beforeBody({
+        middlewares: [
+          async (ctx, next) => {
+            await tick(5);
+            seen.push(ctx.body, ctx.req.readableDidRead);
+            await next();
+          },
+        ],
+      })
+      .mount(B)
+      .inject({ method: 'POST', url: '/b', body: { a: 1 } });
+    assert.deepEqual(seen, [undefined, false, { a: 1 }]);
+    assert.deepEqual(res.json(), { a: 1 });
+  });
+});
+
 describe('fase 2 · Context enxuto (campos preguiçosos)', () => {
   const countingLogger = () => {
     let children = 0;
