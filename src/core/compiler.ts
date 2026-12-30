@@ -1,4 +1,5 @@
 import type { Context } from './context.ts';
+import { checkTimeout } from './deadline.ts';
 import type { Guard } from './guard.ts';
 import type { Middleware } from './compose.ts';
 import { readOwnMetadata, type MethodMetadata, type RouterMetadata } from './metadata.ts';
@@ -59,6 +60,8 @@ export interface MountOptions<T = object> {
   hooks?: HookOptions;
   /** Virtual host (F-35): as rotas só respondem nesses hosts. Sem `host`, valem para qualquer um. */
   host?: HostOption;
+  /** Prazo do handler em ms (F-54) para estas rotas; perde para `@Timeout` e para a rota manual. `0` desliga. */
+  timeout?: number;
 }
 
 /** Opções de uma rota mapeada manualmente: `.get(path, sel, { middlewares, guards })` (F-30). */
@@ -69,6 +72,8 @@ export interface ManualRouteOptions {
   guards?: readonly Guard[];
   /** Hooks só desta rota (F-43): os mais específicos. */
   hooks?: HookOptions;
+  /** Prazo do handler desta rota em ms (F-54): vence todos os outros. `0` desliga. */
+  timeout?: number;
 }
 
 /** Opções de `app.group()`: valem para todos os `mount()` do grupo, inclusive de grupos aninhados. */
@@ -83,6 +88,8 @@ export interface GroupOptions {
   hooks?: HookOptions;
   /** Virtual host (F-35) para todos os `mount()` do grupo, inclusive os aninhados. */
   host?: HostOption;
+  /** Prazo do handler em ms (F-54) para o grupo; o grupo interno vence o externo. `0` desliga. */
+  timeout?: number;
 }
 
 /** Escopo acumulado dos grupos em volta de um `mount()`. */
@@ -94,6 +101,7 @@ export interface RouteScope {
   guards: readonly Guard[];
   hooks: ScopedHooks;
   hosts: readonly RouteHostRule[];
+  timeout?: number | undefined;
 }
 
 export const ROOT_SCOPE: RouteScope = { prefix: '', middlewares: [], guards: [], hooks: emptyHooks(), hosts: [] };
@@ -119,7 +127,9 @@ export function joinPrefix(outer: string, inner: string): string {
 
 /** Escopo de um grupo aninhado em `parent`. */
 export function childScope(parent: RouteScope, opts: GroupOptions): RouteScope {
+  checkTimeout(opts.timeout, 'app.group()');
   return {
+    timeout: opts.timeout ?? parent.timeout,
     token: { open: true },
     hosts: scopedHosts('app.group()', parent.hosts, opts.host),
     prefix: joinPrefix(parent.prefix, opts.prefix ?? ''),
@@ -152,6 +162,7 @@ export function createGroup(ref: RouterRef, options: MountOptions = {}, scope: R
   if (options.only && options.except) {
     throw new Error(`[flowing] app.mount(${Class.name}): use either "only" or "except", not both.`);
   }
+  checkTimeout(options.timeout, `app.mount(${Class.name})`);
   // Instâncias permitem injetar dependências pelo construtor: app.mount(new UserRoutes(repo))
   const instance = isClass ? new Class() : ref;
   const hosts = scopedHosts(`app.mount(${Class.name})`, scope.hosts, options.host);
@@ -187,6 +198,7 @@ export function compileManualRoute(
   options: ManualRouteOptions = {},
 ): CompiledRoute {
   const name = resolveMethod(group, selector(group.instance), `.${httpMethod.toLowerCase()}('${path}')`);
+  checkTimeout(options.timeout, `app.mount(${group.name}).${httpMethod.toLowerCase()}('${path}')`);
   return buildRoute(group, name, group.meta.methods.get(name)!, httpMethod, path, options);
 }
 
@@ -202,7 +214,10 @@ function buildRoute(
   const { meta, options, instance, scope } = group;
   const fullPath = joinPaths(group.prefix, path);
   checkPath(`${group.name}.${String(name)}`, httpMethod, fullPath, methodMeta.schemas.params);
+  // Do mais específico para o mais externo (F-54); o primeiro definido vale, inclusive `0`.
+  const timeout = manual.timeout ?? methodMeta.timeout ?? meta.timeout ?? options.timeout ?? scope.timeout;
   return {
+    ...(timeout === undefined ? {} : { timeout }),
     method: httpMethod,
     path: fullPath,
     owner: group.name,

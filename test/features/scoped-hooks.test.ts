@@ -119,7 +119,7 @@ describe('F-43 · @OnError', () => {
         return 'x';
       }
     }
-    const app = createApp({ logger: false, shutdown: false });
+    const app = createApp({ logger: false, shutdown: false, timeouts: { handlerTimeout: 0 } });
     app.use(() => {
       throw new Error('antes');
     });
@@ -162,7 +162,7 @@ describe('F-43 · @OnResponse', () => {
         return 'x';
       }
     }
-    const app = createApp({ logger: false, shutdown: false });
+    const app = createApp({ logger: false, shutdown: false, timeouts: { handlerTimeout: 0 } });
     app.onResponse((ctx) => void seen.push(`app ${ctx.path}`));
     app.mount(O).mount(Fora);
     const server = await app.listen(0);

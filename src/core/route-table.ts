@@ -16,6 +16,8 @@ export interface RouteDefinition {
   schemas: RouteSchemas;
   middlewares: readonly Middleware[];
   guards: readonly Guard[];
+  /** Prazo do handler desta rota em ms (F-54); ausente usa o do app, `0` desliga. */
+  timeout?: number;
 }
 
 /**

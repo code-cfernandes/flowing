@@ -21,7 +21,7 @@ const MESSAGES: Record<AbortCode, string> = {
  * if (ctx.signal.reason?.code === 'SHUTDOWN') return; // o app está encerrando, não é erro
  * ```
  *
- * `TIMEOUT` está reservado para um futuro timeout por rota.
+ * `TIMEOUT` é o prazo do handler (F-54).
  */
 export class RequestAbortedError extends Error {
   override readonly name = 'RequestAbortedError';

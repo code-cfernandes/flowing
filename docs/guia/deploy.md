@@ -31,6 +31,7 @@ Checklist:
 | Domínios                         | `allowedHosts` com os domínios servidos                                                                                             |
 | HSTS                             | `securityHeaders: { strictTransportSecurity: true }`, só quando todo acesso for HTTPS                                               |
 | Logs                             | `consoleLogger({ format: 'json' })` ou pino; campos sensíveis já mascarados                                                         |
+| Prazo do handler                 | `timeouts.handlerTimeout` (30s) menor que o timeout do proxy, para o app responder antes; `@Timeout(0)` ou maior em rotas longas    |
 | Healthchecks                     | `/livez` (liveness) e `/readyz` (readiness) com `app.health()`                                                                      |
 | Encerramento                     | SIGTERM já tratado; `drainDelayMs` maior que o intervalo da sonda de readiness                                                      |
 | Rate limit com várias instâncias | `RateLimitStore` compartilhado (Redis), porque o padrão é em memória por processo; o `close()` do store é chamado pelo app          |
@@ -38,6 +39,8 @@ Checklist:
 | Documentação da API              | `openapi({ guards })`, ou gerar só o arquivo com `openapiDocument()`                                                                |
 | Processo                         | Rode `node dist/server.js` direto (não via `npm start`), para o SIGTERM chegar ao Node; em container, `--init` ou `tini` como PID 1 |
 | Memória em contêiner pequeno     | `--max-semi-space-size=8` quando o app serve muitos arquivos e o limite de memória é apertado (veja abaixo)                         |
+
+Um handler que lê `ctx.req` direto (webhook, proxy) tem o recebimento contado no prazo: use `@Timeout(0)` ou um maior. Um handler travado também pode segurar a saída natural do processo até o fim do prazo.
 
 ## Memória ao servir arquivos
 

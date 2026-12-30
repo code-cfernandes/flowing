@@ -74,12 +74,19 @@ events(ctx: Context) {
 ## `ctx.signal` e encerramento
 
 - **`ctx.signal`** é um `AbortSignal` cancelado quando o cliente desconecta antes do fim da resposta. Passe-o a consultas e `fetch` longos, para não continuar um trabalho que ninguém vai ler.
-- **Motivo:** `ctx.signal.reason` é um `RequestAbortedError` com `code`: `CLIENT_DISCONNECTED` ou `SHUTDOWN`. `ctx.abortReason` é o atalho tipado:
+- **Motivo:** `ctx.signal.reason` é um `RequestAbortedError` com `code`: `CLIENT_DISCONNECTED`, `SHUTDOWN` ou `TIMEOUT`. `ctx.abortReason` é o atalho tipado:
 
   ```ts
   ctx.signal.addEventListener('abort', () => {
     if (ctx.abortReason === 'SHUTDOWN') queue.requeue(job); // o app está encerrando: devolve o trabalho
   });
   ```
+
+- **Prazo do handler:** um handler assíncrono que não começa a responder em 30s (`timeouts.handlerTimeout`, `@Timeout`) recebe 503 `HANDLER_TIMEOUT`, e o `ctx.signal` é cancelado. O 503 não desfaz efeitos: o que ignora o signal continua rodando. Depois que a resposta começa (SSE, download), não há limite. No download de `app.static()`, o prazo vale só até o início do envio.
+- **`ctx.sendFile()` depois do prazo:** um envio ainda sem headers é abandonado. Chamado depois do prazo, só envia se for esperado (`await` ou `return`), o que permite usá-lo no `onError`.
+
+::: warning NDJSON e `Readable` não são cobertos
+Um `async *handler()` devolve o iterador na hora, então o prazo não o cobre: se a primeira linha travar no banco, a resposta fica pendurada. O mesmo vale para um `Readable` que nunca emite. Passe o `ctx.signal` à fonte e configure o timeout do driver.
+:::
 
 - **No shutdown:** os streams já iniciados (SSE, NDJSON) recebem o cancelamento e fecham na hora, em vez de segurar o encerramento até o prazo. Requisições comuns continuam até terminar.

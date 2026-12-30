@@ -89,6 +89,11 @@ export interface ServerTimeouts {
   headersTimeout?: number;
   /** Tempo de conexão keep-alive ociosa. Padrão: 5s. */
   keepAliveTimeout?: number;
+  /**
+   * Prazo para o handler assíncrono começar a responder (F-54). Padrão: 30s; `0` desliga. Estourado, o cliente recebe
+   * 503 `HANDLER_TIMEOUT` e o `ctx.signal` é cancelado. Refine por rota com `@Timeout`, `mount()` ou `group()`.
+   */
+  handlerTimeout?: number;
 }
 
 export interface AppOptions {

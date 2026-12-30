@@ -19,6 +19,7 @@ import {
 import { MountedGroup, RouteGroupScope } from './mounted-group.ts';
 import type { Middleware } from './compose.ts';
 import type { Context, OnSendHook } from './context.ts';
+import { checkTimeout } from './deadline.ts';
 import { staticHandler, type StaticOptions } from '../server/static.ts';
 import { canonicalPath, joinPaths } from '../utils/path.ts';
 import { generateOpenAPI, type OpenAPIOptions } from '../openapi/generate.ts';
@@ -85,6 +86,7 @@ export class FlowingApp {
   private readonly requests: RequestHandler;
 
   constructor(opts: AppOptions = {}) {
+    checkTimeout(opts.timeouts?.handlerTimeout, 'createApp({ timeouts: { handlerTimeout } })');
     this.log = opts.logger === false ? silentLogger : (opts.logger ?? consoleLogger());
     this.core = {
       opts,
@@ -278,6 +280,7 @@ export class FlowingApp {
     const handler = staticHandler(root, opts);
     const base = joinPrefix(scope.prefix, prefix) || '/';
     const route = (path: string): CompiledRoute => ({
+      ...(scope.timeout === undefined ? {} : { timeout: scope.timeout }),
       method: 'GET',
       path,
       handler: (ctx) => handler(ctx),

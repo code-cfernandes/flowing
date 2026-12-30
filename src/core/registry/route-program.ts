@@ -1,5 +1,6 @@
 import { compileChain, isPromiseLike, type Step } from '../compose.ts';
 import type { Context } from '../context.ts';
+import { DEFAULT_HANDLER_TIMEOUT, runWithDeadline } from '../deadline.ts';
 import { guardsMiddleware } from '../guard.ts';
 import { validateRequest } from '../request-validation.ts';
 import { responsePlan, sendResult, type Serializer } from '../response/pipeline.ts';
@@ -21,8 +22,10 @@ export function buildRouteProgram(
   route: RouteDefinition,
   serializers: ReadonlyMap<string, Serializer>,
   uploads: UploadSettings,
+  appTimeout: number | undefined,
 ): RouteProgram {
   const { schemas, handler } = route;
+  const timeoutMs = route.timeout ?? appTimeout ?? DEFAULT_HANDLER_TIMEOUT;
   // Só rotas com `files` pagam pelo upload (F-46); as demais seguem o caminho de sempre.
   const upload = schemas.files ? uploadPlan(schemas.files, uploads, 'route') : undefined;
   const plan = responsePlan(schemas.response, serializers);
@@ -60,7 +63,11 @@ export function buildRouteProgram(
     ctx[kBindResponse](plan);
     ctx[kPhase] = 'handler';
     const result = handler(ctx);
-    if (isPromiseLike(result)) return Promise.resolve(result).then((value) => finish(ctx, value));
+    if (isPromiseLike(result)) {
+      // O prazo (F-54) só existe no handler assíncrono; o `finish()` roda depois de o timer ser limpo.
+      const work = Promise.resolve(result);
+      return timeoutMs > 0 ? runWithDeadline(ctx, work, timeoutMs, finish) : work.then((value) => finish(ctx, value));
+    }
     return finish(ctx, result);
   };
   const layers = route.guards.length > 0 ? [...route.middlewares, guardsMiddleware(route.guards)] : route.middlewares;

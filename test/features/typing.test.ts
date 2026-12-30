@@ -14,6 +14,7 @@ import {
   Post,
   type RouteSchemas,
   Schema,
+  Timeout,
 } from 'flowingts';
 
 // ---------- Asserções de tipo: falham no `pnpm typecheck` ----------
@@ -88,3 +89,20 @@ describe('F-02 · Context<S> tipado pelo schema', () => {
     assert.deepEqual((await app.inject('/orgs/acme/users/plain')).json(), { org: 'acme' });
   });
 });
+
+// ---------- F-54: o prazo é configuração, fora do contrato ----------
+function _timeoutTypes() {
+  const app = createApp({ timeouts: { handlerTimeout: 1000 } });
+  @Timeout(1000)
+  @Router('/t')
+  class Routes {
+    @Timeout(0) @Get('/') run() {}
+  }
+  app.group({ timeout: 1 }, (g) => g.mount(Routes, { timeout: 2 }).get('/x', (r) => r.run, { timeout: 0 }));
+  // @ts-expect-error: o prazo é um número
+  app.mount(Routes, { timeout: '1s' });
+  // @ts-expect-error: prazo não faz parte do RouteSchemas
+  const bad = { timeout: 1 } satisfies RouteSchemas;
+  void bad;
+}
+void _timeoutTypes;
