@@ -9,6 +9,8 @@ e a _patch_ só com correções.
 
 ## [Não lançado]
 
+## [0.21.0] - 2026-12-30
+
 ### Mudou
 
 - **O app agora chama `close()` no store do `rateLimit()` (S-13):** `RateLimitStore` ganhou um `close()` opcional. Se o seu store já tem um `close()`, o `app.close()` passa a chamá-lo, uma vez por ciclo. **Migração:** remova o `app.onClose(() => store.close())` manual, para não fechar duas vezes. O `close()` deve ser idempotente, não definitivo (um `hit()` posterior funciona), liberar só o que o store criou e manter os contadores. Um `close()` com retorno diferente de `void | Promise<void>` deixa de compilar.
@@ -678,7 +680,8 @@ Primeira versão pública.
 - Node.js 22 ou superior.
 - TypeScript 5.2 ou superior, com decorators padrão (TC39), sem `experimentalDecorators`.
 
-[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.20.0...HEAD
+[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/code-cfernandes/flowing/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/code-cfernandes/flowing/compare/v0.19.2...v0.20.0
 [0.19.2]: https://github.com/code-cfernandes/flowing/compare/v0.19.1...v0.19.2
 [0.5.0]: https://github.com/code-cfernandes/flowing/compare/v0.4.0...v0.5.0
