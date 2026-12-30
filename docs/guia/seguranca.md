@@ -56,6 +56,8 @@ createApp({
 
   Credencial ausente, malformada ou recusada recebe **o mesmo** 401, com `WWW-Authenticate` e sem dizer o motivo. Para comparar segredos, use `safeEqual()`, que tem tempo constante e também não revela o tamanho. Use o `basicAuth` só sobre HTTPS.
 - **`rateLimit()`:** guarda os contadores em memória por padrão. Para várias instâncias, implemente `RateLimitStore` (Redis etc.).
+- **Encerramento do store:** se o store tiver `close()`, o app o chama no `app.close()`, uma vez por ciclo, seja o store o padrão ou o seu; não registre um `app.onClose` para ele. O `close()` é opcional e, quando existe, deve: poder ser chamado mais de uma vez ou sem nenhum `hit()` antes; não ser definitivo (um `hit()` depois dele volta a funcionar); liberar só o que o store criou (um cliente Redis que você passou a ele é encerrado por você, em `app.onClose`); e manter os contadores.
+  - **Limitação:** se você envolver o middleware em outra função (`(ctx, next) => limiter(ctx, next)`), a ligação se perde. Nesse caso, crie o store e registre `app.onClose(() => store.close())`.
 - **Cookies:** `ctx.setCookie()` usa `HttpOnly`, `Secure`, `SameSite=Lax` e `Path=/` por padrão (os navegadores aceitam `Secure` em `http://localhost`). Nome, `path` e `domain` são validados contra injeção de atributos, e os prefixos `__Host-` e `__Secure-` têm as regras conferidas.
 - **`csrf()`: ative sempre que a autenticação usar cookies.** Métodos que alteram estado (todos menos GET, HEAD e OPTIONS) vindos de outra origem recebem 403. A checagem usa o `Sec-Fetch-Site` e, na falta dele, compara o `Origin` com a própria origem. Requisições sem esses headers (curl, servidor a servidor) passam, porque não há navegador para anexar os cookies da vítima.
 

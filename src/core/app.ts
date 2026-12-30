@@ -39,6 +39,7 @@ import { RequestObserver } from './runtime/observer.ts';
 import { ServerLifecycle } from './runtime/server.ts';
 import { routeHooks } from './hooks.ts';
 import { NATIVE_CONTRACTS } from './contracts.ts';
+import { trackResources } from './resources.ts';
 
 export type {
   AppOptions,
@@ -87,6 +88,7 @@ export class FlowingApp {
       onResponseHooks: [],
       scopedOnResponse: 0,
       onCloseHooks: [],
+      resources: new Set(),
       // Compilados na criação: uma regra inválida falha aqui, e não na primeira requisição.
       allowedHosts: opts.allowedHosts ? compileHostMatcher(opts.allowedHosts) : undefined,
       serializers: new Map(Object.entries(opts.serializers ?? {}).map(([type, fn]) => [mediaType(type), fn])),
@@ -106,6 +108,7 @@ export class FlowingApp {
 
   use(mw: Middleware): this {
     this.core.middlewares.push(mw);
+    trackResources(this.core, [mw]);
     return this;
   }
 
@@ -285,6 +288,7 @@ export class FlowingApp {
     const pipeline: Middleware[] = [...(opts.middlewares ?? [])];
     if (opts.guards?.length) pipeline.push(guardsMiddleware(opts.guards));
     this.framework.openapi = { opts, path, docs, pipeline, cache: new Map() };
+    trackResources(this.core, pipeline);
     return this;
   }
 
@@ -301,6 +305,7 @@ export class FlowingApp {
     const config = compileHealth(opts, this.log);
     this.framework.assertFreePaths('app.health()', config.paths, 'health');
     this.framework.health = config;
+    trackResources(this.core, opts.middlewares ?? []);
     return this;
   }
 

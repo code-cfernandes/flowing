@@ -7,6 +7,7 @@ import type { Telemetry } from '../telemetry.ts';
 import type { Serializer } from '../response/pipeline.ts';
 import type { AppOptions, OnCloseHook, OnErrorHook, OnRequestHook, OnResponseHook } from './options.ts';
 import type { Contracts } from '../contracts.ts';
+import type { Closable } from '../resources.ts';
 
 /**
  * Estado compartilhado do app entre a fachada (`FlowingApp`) e os componentes internos (registro,
@@ -27,6 +28,8 @@ export interface AppCore {
   /** Rotas com `onResponse` de escopo (F-43): basta uma para o observer acompanhar o fim das requisições. */
   scopedOnResponse: number;
   readonly onCloseHooks: OnCloseHook[];
+  /** Recursos de middlewares já ligados ao `onClose` deste app (S-13). */
+  readonly resources: Set<Closable>;
   readonly serializers: ReadonlyMap<string, Serializer>;
   /** Configuração de upload (F-46), resolvida na criação do app. */
   readonly uploads: UploadSettings;
