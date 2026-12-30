@@ -9,6 +9,8 @@ e a _patch_ só com correções.
 
 ## [Não lançado]
 
+## [0.23.0] - 2026-12-30
+
 ### Adicionado
 
 - **Prazo de execução do handler (F-54):** `timeouts.handlerTimeout`, `@Timeout(ms)` na classe ou no método e a opção `timeout` de `group()`, `mount()` e da rota manual. Estourado antes de a resposta começar, o cliente recebe 503 `HANDLER_TIMEOUT`, o `ctx.signal` é cancelado com `code: 'TIMEOUT'` e o `onResponse` recebe `outcome: 'aborted'`. Só o handler assíncrono é coberto: não valem para o prazo o body, o upload, o `beforeBody`, os middlewares, os guards nem as respostas já iniciadas (SSE, NDJSON, `Readable`, arquivos). Um middleware que trata o erro do prazo precisa responder com `await`; sem resposta (inclusive um `ctx.sendFile()` sem `await`), o app envia o 503.
@@ -702,7 +704,8 @@ Primeira versão pública.
 - Node.js 22 ou superior.
 - TypeScript 5.2 ou superior, com decorators padrão (TC39), sem `experimentalDecorators`.
 
-[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.22.1...HEAD
+[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/code-cfernandes/flowing/compare/v0.22.1...v0.23.0
 [0.22.1]: https://github.com/code-cfernandes/flowing/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/code-cfernandes/flowing/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/code-cfernandes/flowing/compare/v0.20.0...v0.21.0

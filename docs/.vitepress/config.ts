@@ -41,17 +41,17 @@ const guideGroups: { text: string; items: GuideItem[] }[] = [
       { text: 'Rotas e composição', link: '/guia/rotas' },
       { text: 'Schemas', link: '/guia/schemas' },
       { text: 'Formatos de entrada', link: '/guia/entrada' },
-      { text: 'Upload de arquivos', link: '/guia/uploads' },
+      { text: 'Upload de arquivos', link: '/guia/uploads', badge: '0.23' },
       { text: 'Respostas e o ctx', link: '/guia/respostas' },
       { text: 'Middlewares e guards', link: '/guia/middlewares-e-guards', badge: '0.22' },
-      { text: 'Erros', link: '/guia/erros' },
+      { text: 'Erros', link: '/guia/erros', badge: '0.23' },
     ],
   },
   {
     text: 'Recursos',
     items: [
-      { text: 'Estáticos e streaming', link: '/guia/estaticos-e-streaming' },
-      { text: 'Hooks de ciclo de vida', link: '/guia/hooks', badge: '0.22' },
+      { text: 'Estáticos e streaming', link: '/guia/estaticos-e-streaming', badge: '0.23' },
+      { text: 'Hooks de ciclo de vida', link: '/guia/hooks', badge: '0.23' },
       { text: 'OpenAPI e /docs', link: '/guia/openapi' },
       { text: 'Logs e request id', link: '/guia/logs' },
       { text: 'Observabilidade', link: '/guia/observabilidade' },
@@ -60,9 +60,9 @@ const guideGroups: { text: string; items: GuideItem[] }[] = [
   {
     text: 'Produção',
     items: [
-      { text: 'Segurança', link: '/guia/seguranca', badge: '0.22' },
+      { text: 'Segurança', link: '/guia/seguranca', badge: '0.23' },
       { text: 'Ciclo de vida, testes e HTTPS', link: '/guia/ciclo-de-vida', badge: '0.21' },
-      { text: 'Deploy', link: '/guia/deploy', badge: '0.22' },
+      { text: 'Deploy', link: '/guia/deploy', badge: '0.23' },
     ],
   },
 ];
