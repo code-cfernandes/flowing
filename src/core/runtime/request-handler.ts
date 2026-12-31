@@ -2,12 +2,13 @@ import { randomUUID } from 'node:crypto';
 import type http from 'node:http';
 import { performance } from 'node:perf_hooks';
 import type { AppCore } from '../app/core.ts';
+import type { AppOptions } from '../app/options.ts';
 import { compileChain, type Step } from '../compose.ts';
 import { type BodyParser, bodyReader } from '../body-parser.ts';
 import { isJsonContentType, mediaType } from '../../utils/content-type.ts';
 import { buildRouteProgram } from '../registry/route-program.ts';
 import { lateSendOf } from '../deadline.ts';
-import { kHooks, kPhase, kRoute, kRouted } from '../symbols.ts';
+import { kHooks, kMultipart, kPhase, kRoute, kRouted } from '../symbols.ts';
 import { parseTraceparent } from '../../utils/trace-context.ts';
 import { Context } from '../context.ts';
 import type { FrameworkRoutes } from '../registry/framework-routes.ts';
@@ -20,10 +21,12 @@ const SAFE_REQUEST_ID = /^[A-Za-z0-9._:-]{1,128}$/;
 
 /**
  * Normaliza os `parsers` do app (F-12) pelo tipo de mídia, na criação: um tipo inválido falha aqui, e não na primeira
- * requisição. O JSON é nativo (com a proteção do S-08 e o erro `INVALID_JSON`) e não pode ser substituído.
+ * requisição. O JSON é nativo (com a proteção do S-08 e o erro `INVALID_JSON`) e não pode ser substituído. O
+ * `multipart()` (F-57) não entra no mapa: ele não lê antes do roteamento, só liga a leitura na rota.
  */
-function compileParsers(parsers: Readonly<Record<string, BodyParser>> | undefined): ReadonlyMap<string, BodyParser> {
+function compileParsers(parsers: AppOptions['parsers']): { readers: ReadonlyMap<string, BodyParser>; form: boolean } {
   const out = new Map<string, BodyParser>();
+  let form = false;
   for (const [type, parser] of Object.entries(parsers ?? {})) {
     const media = mediaType(type);
     if (!/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/.test(media)) {
@@ -32,10 +35,17 @@ function compileParsers(parsers: Readonly<Record<string, BodyParser>> | undefine
     if (isJsonContentType(media)) {
       throw new Error(`[flowing] parsers: "${type}" is JSON, which the framework already parses; remove it from parsers.`);
     }
+    if (typeof parser === 'object' && parser !== null && kMultipart in parser) {
+      if (media !== 'multipart/form-data') {
+        throw new Error(`[flowing] parsers: multipart() only works for "multipart/form-data", not "${type}".`);
+      }
+      form = true;
+      continue;
+    }
     if (typeof parser !== 'function') throw new Error(`[flowing] parsers: the parser for "${type}" must be a function.`);
     out.set(media, parser);
   }
-  return out;
+  return { readers: out, form };
 }
 
 /**
@@ -73,7 +83,10 @@ export class RequestHandler {
     private readonly server: ServerLifecycle,
     private readonly observer: RequestObserver,
   ) {
-    this.readBody = bodyReader(core.opts.bodyLimit ?? 1024 * 1024, core.opts.protoPoisoning, compileParsers(core.opts.parsers));
+    const limit = core.opts.bodyLimit ?? 1024 * 1024;
+    const { readers, form } = compileParsers(core.opts.parsers);
+    if (form) core.formLimit = limit;
+    this.readBody = bodyReader(limit, core.opts.protoPoisoning, readers);
   }
 
   /**
@@ -337,8 +350,8 @@ export class RequestHandler {
       this.observer.routed(ctx, info);
     }
     // O programa é montado no commit do registro; o fallback cobre rotas registradas por fora dele.
-    const { serializers, uploads, opts } = this.core;
-    const run = (match.route.run ??= buildRouteProgram(match.route, serializers, uploads, opts.timeouts?.handlerTimeout));
+    const { serializers, uploads, opts, formLimit } = this.core;
+    const run = (match.route.run ??= buildRouteProgram(match.route, serializers, uploads, opts.timeouts?.handlerTimeout, formLimit));
     return run(ctx);
   }
 

@@ -23,6 +23,7 @@ Um guia rápido para quem tem uma API em Express e quer experimentar o FlowingTS
 | `cors`                                           | O middleware `cors({ origin })` ([diferenças](#diferencas-de-comportamento))             |
 | `express-rate-limit`                             | O middleware `rateLimit({ max, windowMs })`                                              |
 | `morgan`                                         | `createApp({ logRequests: true })`, com request id em cada log                           |
+| `multer().none()`                                | `parsers` com o `multipart()` ([formulários multipart](./entrada#formularios-multipart)) |
 | `multer`                                         | `files` no contrato da rota, com `ctx.file()` (veja [Upload de arquivos](./uploads))     |
 | `express.static`                                 | `app.static('/prefixo', pasta)`                                                          |
 | Middleware de erro `(err, req, res, next)`       | `app.onError()`; as respostas de erro saem em Problem Details                            |
@@ -104,7 +105,8 @@ app.mount(DocumentoRoutes, { middlewares: [express(upload.single('pdf'))] });
 // No handler: o arquivo em (ctx.req as any).file e os campos do formulário em (ctx.req as any).body.
 ```
 
-- Numa rota sem `files`, o corpo `multipart/form-data` não é lido pelo FlowingTS, então chega intacto ao `multer`.
+- Numa rota sem `files`, o corpo `multipart/form-data` não é lido pelo FlowingTS antes dos middlewares, então chega intacto ao `multer`, com ou sem o [`multipart()`](./entrada#formularios-multipart) registrado.
+- Para o `multer().none()`, não é preciso o `multer`: registre o `multipart()` ou declare `files: {}` na rota. Com o `multipart()` registrado, ler o corpo dentro do handler deixa de funcionar: faça a leitura num middleware.
 - Os campos do formulário não têm a validação nem os tipos do contrato da rota; valide-os no handler.
 - O limite de tamanho do arquivo é o do `multer` (`limits.fileSize`), e não o `bodyLimit`.
 - Middlewares que dependem de recursos próprios do Express (`req.app`, `res.render`, `res.locals`) não funcionam assim.

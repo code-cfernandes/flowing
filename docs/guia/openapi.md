@@ -34,4 +34,5 @@ createApp()
   | Erros                        | resposta `default` com o schema `ProblemDetails`; com `formatError`, só a descrição |
   | Classe e método              | `tags` e `operationId` (`UserRoutes.getUser`)                                       |
 
+- **Formulários em `parsers`:** `urlencoded()` e [`multipart()`](./entrada#formularios-multipart) não mudam o documento. Para a rota sair como `multipart/form-data`, declare `files` (pode ser `files: {}`).
 - **Limites:** só schemas JSON Schema (TypeBox) entram como estão. Rotas sem schema de resposta aparecem com um `200` genérico. Em produção, proteja as rotas com `guards`/`middlewares` ou gere só o arquivo com `openapiDocument()`.

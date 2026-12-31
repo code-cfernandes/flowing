@@ -87,6 +87,8 @@ export interface UploadPlan {
   readonly settings: UploadSettings;
   /** O maior tamanho permitido entre os campos: o limite de leitura do busboy. */
   readonly largest: number;
+  /** Teto do corpo inteiro, em bytes (F-57): só no formulário sem `files`, que segue o `bodyLimit`. */
+  readonly maxBytes?: number;
 }
 
 /**
@@ -189,7 +191,8 @@ export function receiveUploads(ctx: Context, plan: UploadPlan): Promise<Received
   });
 
   return new Promise<Received>((resolve, reject) => {
-    const fields: Record<string, string | string[]> = {};
+    // Sem protótipo: um campo chamado `toString` não se mistura com a função herdada.
+    const fields = Object.create(null) as Record<string, string | string[]>;
     const files = new Map<string, Spooled[]>();
     const counts = new Map<string, number>();
     const pending: Promise<void>[] = [];
@@ -206,6 +209,12 @@ export function receiveUploads(ctx: Context, plan: UploadPlan): Promise<Received
       writing.clear();
       discardRest(ctx, () => reject(err));
     };
+
+    const { maxBytes } = plan;
+    const tooLarge = () => new HttpError(413, 'Payload too large', 'PAYLOAD_TOO_LARGE');
+    if (maxBytes !== undefined && Number(ctx.req.headers['content-length']) > maxBytes) {
+      return discardRest(ctx, () => reject(tooLarge()));
+    }
 
     let parser: BusboyInstance;
     try {
@@ -228,7 +237,9 @@ export function receiveUploads(ctx: Context, plan: UploadPlan): Promise<Received
       if (valueTruncated) return fail(new HttpError(413, `Field "${name}" is too large`, 'FIELD_TOO_LARGE'));
       if (UNSAFE_KEYS.has(name)) return;
       const prev = fields[name];
-      fields[name] = prev === undefined ? value : Array.isArray(prev) ? [...prev, value] : [prev, value];
+      if (prev === undefined) fields[name] = value;
+      else if (Array.isArray(prev)) prev.push(value);
+      else fields[name] = [prev, value];
     });
 
     parser.on('file', (name: string, stream: Readable, filename: string, encoding: string, mimetype: string) => {
@@ -317,6 +328,14 @@ export function receiveUploads(ctx: Context, plan: UploadPlan): Promise<Received
     ctx.res.once('close', () => fail(new HttpError(400, 'Upload aborted', 'UPLOAD_ABORTED')));
     ctx.req.once('error', () => fail(new HttpError(400, 'Upload aborted', 'UPLOAD_ABORTED')));
     ctx.req.pipe(parser);
+    // Sem `Content-Length` (chunked), o teto é conferido na chegada dos bytes.
+    if (maxBytes !== undefined) {
+      let received = 0;
+      ctx.req.on('data', (chunk: Buffer) => {
+        received += chunk.length;
+        if (received > maxBytes) fail(tooLarge());
+      });
+    }
   });
 }
 

@@ -5,6 +5,7 @@ import { guardsMiddleware } from '../guard.ts';
 import { validateRequest } from '../request-validation.ts';
 import { responsePlan, sendResult, type Serializer } from '../response/pipeline.ts';
 import type { RouteDefinition } from '../route-table.ts';
+import { mediaType } from '../../utils/content-type.ts';
 import { kBindResponse, kFiles, kPendingSend, kPhase } from '../symbols.ts';
 import { receiveUploads, type UploadPlan, type UploadSettings, uploadPlan } from '../uploads/receive.ts';
 
@@ -23,11 +24,15 @@ export function buildRouteProgram(
   serializers: ReadonlyMap<string, Serializer>,
   uploads: UploadSettings,
   appTimeout: number | undefined,
+  formLimit: number | undefined,
 ): RouteProgram {
   const { schemas, handler } = route;
   const timeoutMs = route.timeout ?? appTimeout ?? DEFAULT_HANDLER_TIMEOUT;
   // Só rotas com `files` pagam pelo upload (F-46); as demais seguem o caminho de sempre.
   const upload = schemas.files ? uploadPlan(schemas.files, uploads, 'route') : undefined;
+  // Com `multipart()` (F-57), a rota sem `files` lê o formulário de texto: nenhuma regra de arquivo, teto do bodyLimit.
+  const form: UploadPlan | undefined =
+    !upload && formLimit !== undefined ? { rules: new Map(), settings: uploads, largest: 0, maxBytes: formLimit } : undefined;
   const plan = responsePlan(schemas.response, serializers);
   const send = (ctx: Context, result: unknown): void => {
     ctx[kPhase] = 'response';
@@ -45,6 +50,7 @@ export function buildRouteProgram(
     ctx[kPhase] = 'validation';
     // Assíncrona só com um schema de validação assíncrona (Standard Schema); o nativo é sempre síncrono.
     if (upload) return receive(ctx, upload);
+    if (form && hasUnreadForm(ctx)) return receive(ctx, form);
     const validating = validateRequest(ctx, schemas);
     return validating ? resume(validating, ctx) : run(ctx);
   };
@@ -72,4 +78,10 @@ export function buildRouteProgram(
   };
   const layers = route.guards.length > 0 ? [...route.middlewares, guardsMiddleware(route.guards)] : route.middlewares;
   return layers.length === 0 ? terminal : compileChain(layers, terminal);
+}
+
+/** Um `multipart/form-data` que ninguém leu: um middleware como o `multer` consome o corpo antes, e aí ele é dele. */
+function hasUnreadForm(ctx: Context): boolean {
+  if (ctx.method === 'GET' || ctx.method === 'HEAD') return false;
+  return mediaType(ctx.req.headers['content-type']) === 'multipart/form-data' && !ctx.req.readableDidRead;
 }

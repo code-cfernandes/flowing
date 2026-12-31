@@ -1,4 +1,4 @@
-import { type Context, createApp, Post, Router, type RouteSchemas, Type, urlencoded } from 'flowingts';
+import { type Context, createApp, multipart, Post, Router, type RouteSchemas, Type, urlencoded } from 'flowingts';
 
 const contato = {
   body: Type.Object(
@@ -25,7 +25,11 @@ export class ContatoRoutes {
 export function buildApp(options: { bodyLimit?: number } = {}) {
   return createApp({
     ...options,
-    // O parser vale para o app inteiro. Com sessão por cookie, use também o `csrf()`.
-    parsers: { 'application/x-www-form-urlencoded': urlencoded({ maxFields: 50 }) },
+    // Os parsers valem para o app inteiro. Com sessão por cookie, use também o `csrf()`.
+    parsers: {
+      'application/x-www-form-urlencoded': urlencoded({ maxFields: 50 }),
+      // O mesmo formulário enviado com `new FormData(form)`: só campos de texto.
+      'multipart/form-data': multipart(),
+    },
   }).mount(ContatoRoutes);
 }

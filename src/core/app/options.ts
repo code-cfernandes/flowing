@@ -12,6 +12,7 @@ import type { ProtoPoisoning } from '../../utils/safe-json.ts';
 import type { SecurityHeadersOptions, SecurityPreset } from '../../middlewares/security-headers.ts';
 import type { QueryParser } from '../../utils/query.ts';
 import type { BodyParser } from '../body-parser.ts';
+import type { MultipartParser } from '../multipart.ts';
 import type { Contracts } from '../contracts.ts';
 import type { Middleware } from '../compose.ts';
 import type { Guard } from '../guard.ts';
@@ -146,12 +147,13 @@ export interface AppOptions {
   /**
    * Parsers de body por tipo de mídia (F-12), além do JSON nativo:
    * `createApp({ parsers: { 'application/yaml': (raw) => YAML.parse(raw.toString('utf8')) } })`.
-   * Para formulários, use o parser nativo: `{ 'application/x-www-form-urlencoded': urlencoded() }` (F-52).
+   * Para formulários, use os nativos: `{ 'application/x-www-form-urlencoded': urlencoded() }` (F-52) e, para
+   * `multipart/form-data` só de texto, `{ 'multipart/form-data': multipart() }` (F-57), lido na rota.
    * O `bodyLimit` e a proteção contra prototype pollution valem para todos, e o contrato da rota valida o resultado.
-   * Atenção: tipos que o navegador envia sem preflight (`application/x-www-form-urlencoded`, `text/plain`) abrem
-   * espaço para CSRF; use o `csrf()` em rotas com sessão por cookie.
+   * Atenção: tipos que o navegador envia sem preflight (`application/x-www-form-urlencoded`, `multipart/form-data`,
+   * `text/plain`) abrem espaço para CSRF; use o `csrf()` em rotas com sessão por cookie.
    */
-  parsers?: Readonly<Record<string, BodyParser>>;
+  parsers?: Readonly<Record<string, BodyParser | MultipartParser>>;
   /** Logger compatível com pino. Padrão: `consoleLogger()`; `false` desliga (F-06). */
   logger?: Logger | false;
   /** Loga cada requisição concluída (método, path, status, duração) em nível `info`. Padrão: `false`. */

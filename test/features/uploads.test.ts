@@ -536,3 +536,26 @@ describe('F-46 · ciclo de vida e casos de borda (revisão da 0.18.0)', () => {
     assert.ok(r.ms < 4000, `respondeu em ${r.ms} ms`);
   });
 });
+
+describe('F-57 · campos de texto do upload sem protótipo', () => {
+  it('toString e campos repetidos são chaves comuns', async () => {
+    @Router('/')
+    class Campos {
+      @Post('/', { files: {} }) campos(ctx: Context) {
+        const body = ctx.body as Record<string, unknown>;
+        return { body, proto: Object.getPrototypeOf(body) === null };
+      }
+    }
+    const boundary = 'b';
+    const part = (name: string, value: string) => `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`;
+    const r = await createApp({ logger: false, shutdown: false })
+      .mount(Campos)
+      .inject({
+        method: 'POST',
+        url: '/',
+        headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+        body: `${part('toString', 'x')}${part('a', '1')}${part('a', '2')}${part('a', '3')}--${boundary}--\r\n`,
+      });
+    assert.deepEqual(r.json(), { body: { toString: 'x', a: ['1', '2', '3'] }, proto: true });
+  });
+});
