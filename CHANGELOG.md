@@ -9,6 +9,8 @@ e a _patch_ só com correções.
 
 ## [Não lançado]
 
+## [0.23.2] - 2026-12-30
+
 ### Corrigido
 
 - **Documentação revisada contra a 0.23.1:** a página inicial não diz mais que CSRF, CORS e rate limit vêm ligados (são opt-in); recursos já entregues saíram de "planejados" (parser de query, validador plugável e mTLS); a referência do `createApp` ganhou `uploads`, `clientCertHeader` e `unreachableHosts`; e os guias passaram a cobrir os códigos dos limites de upload, o NDJSON entre os retornos e o que o `close()` espera. O código não muda.
@@ -719,7 +721,8 @@ Primeira versão pública.
 - Node.js 22 ou superior.
 - TypeScript 5.2 ou superior, com decorators padrão (TC39), sem `experimentalDecorators`.
 
-[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.23.1...HEAD
+[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.23.2...HEAD
+[0.23.2]: https://github.com/code-cfernandes/flowing/compare/v0.23.1...v0.23.2
 [0.23.1]: https://github.com/code-cfernandes/flowing/compare/v0.23.0...v0.23.1
 [0.23.0]: https://github.com/code-cfernandes/flowing/compare/v0.22.1...v0.23.0
 [0.22.1]: https://github.com/code-cfernandes/flowing/compare/v0.22.0...v0.22.1
