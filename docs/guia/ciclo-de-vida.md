@@ -61,7 +61,7 @@ await app.listen({
 
 ### Planos futuros
 
-- **HTTP/2** (com fallback para HTTP/1.1 via ALPN). Ainda não é suportado pelo `listen()`. O modo de compatibilidade do Node muda partes do ciclo de vida: o shutdown usa GOAWAY, e não `Connection: close`; não existem `requestTimeout` nem `headersTimeout`; os limites de streams precisam de padrão seguro. Por isso, entra numa versão própria. Num servidor próprio com `http2` em modo compat (`app.callback()`), o `:authority` vale como o host, e um `Host` diferente dele recebe 400 `INVALID_HOST`. Até lá, o proxy à frente pode falar HTTP/2 com o cliente e HTTP/1.1 com o app.
+- **HTTP/2** (com fallback para HTTP/1.1 via ALPN). Ainda não é suportado pelo `listen()`. O modo de compatibilidade do Node muda partes do ciclo de vida: o shutdown usa GOAWAY, e não `Connection: close`; não existem `requestTimeout` nem `headersTimeout`; os limites de streams precisam de padrão seguro. Por isso, entra numa versão própria. Num servidor próprio com `http2` em modo compat (`app.callback()`), o `:authority` vale como o host, e um `Host` diferente dele recebe 400 `INVALID_HOST`. Ali, uma recusa de corpo (413, upload, `beforeBody`) encerra só o stream, e não a sessão. Os headers `Connection`, `Keep-Alive`, `Proxy-Connection`, `Transfer-Encoding`, `Upgrade` e `HTTP2-Settings` definidos com `ctx.header()`, `setHeader` ou `appendHeader` são ignorados, com log `debug` (no `writeHead(status, headers)`, o Node lança, e o stream é encerrado). O `ctx.clientCertificate` não está disponível no `onResponse`: leia antes. Até lá, o proxy à frente pode falar HTTP/2 com o cliente e HTTP/1.1 com o app.
 
 ## Encerramento gracioso
 

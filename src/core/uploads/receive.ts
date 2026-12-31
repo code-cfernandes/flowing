@@ -8,6 +8,7 @@ import { Busboy, type BusboyInstance } from '@fastify/busboy';
 import { filetypeinfo } from 'magic-bytes.js';
 import type { Context } from '../context.ts';
 import { HttpError } from '../errors.ts';
+import { stopReceiving } from '../runtime/connection.ts';
 import type { ContentDetector, FileInfo, FileRule, FileRules, Size, UploadedFile, UploadsOptions } from './types.ts';
 
 /** Quantos bytes do começo do arquivo vão para a detecção do conteúdo e para o `verify`. */
@@ -349,7 +350,7 @@ const DRAIN_TIMEOUT_MS = 2000;
  * enviando faz o cliente receber EPIPE em vez do 400/413. Acima de `DRAIN_LIMIT`, responde já com
  * `Connection: close` (como o limite do body JSON, B-12): não vale gastar banda com o que será jogado fora. O mesmo
  * vale depois de `DRAIN_TIMEOUT_MS`. Com `Connection: close`, o Node fecha o socket ao fim da resposta: a conexão não
- * volta ao keep-alive com bytes do corpo anterior.
+ * volta ao keep-alive com bytes do corpo anterior. No HTTP/2, só o stream é encerrado (`stopReceiving`, F-34).
  */
 function discardRest(ctx: Context, respond: () => void): void {
   const req = ctx.req;
@@ -366,7 +367,7 @@ function discardRest(ctx: Context, respond: () => void): void {
     done = true;
     clearTimeout(timer);
     req.off('data', onData);
-    if (close && !ctx.res.headersSent) ctx.res.setHeader('Connection', 'close');
+    if (close) stopReceiving(ctx);
     respond();
   };
   const onData = (chunk: Buffer) => {

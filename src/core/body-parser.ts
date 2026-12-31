@@ -1,5 +1,6 @@
 import type { Context } from './context.ts';
 import { HttpError } from './errors.ts';
+import { stopReceiving } from './runtime/connection.ts';
 import { kParsesEmpty } from './symbols.ts';
 import { isJsonContentType, mediaType } from '../utils/content-type.ts';
 import { parseJson, ProtoPoisoningError, type ProtoPoisoning, scrubParsed } from '../utils/safe-json.ts';
@@ -38,10 +39,10 @@ export function bodyReader(
   };
 
   async function readRaw(ctx: Context): Promise<Buffer> {
-    // B-12: rejeita cedo pelo Content-Length e fecha a conexão ao exceder,
-    // para o cliente não continuar enviando um corpo que será descartado.
+    // B-12: rejeita cedo pelo Content-Length e encerra o recebimento ao exceder (a conexão no HTTP/1.1, o stream no
+    // HTTP/2), para o cliente não continuar enviando um corpo que será descartado.
     const tooLarge = (): never => {
-      ctx.res.setHeader('Connection', 'close');
+      stopReceiving(ctx);
       return ctx.throw(413, 'Payload too large', 'PAYLOAD_TOO_LARGE');
     };
     const declared = Number(ctx.req.headers['content-length']);
