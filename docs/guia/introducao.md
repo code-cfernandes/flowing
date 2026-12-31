@@ -44,6 +44,6 @@ await app.listen({ port: 3000 });
 5. **Node nativo:** `node:http` direto.
 6. **Explícito em vez de mágico:** rotas e dependências registradas à mão, no ponto de composição, sem varredura de arquivos.
 
-**Extensões:** quando um recurso tem alternativas populares, o core traz uma implementação leve e um ponto de extensão; a biblioteca externa fica a critério do seu projeto. Estão planejados um parser de query plugável (para usar `qs`) e um validador plugável (Zod, Valibot e ArkType via Standard Schema).
+**Extensões:** quando um recurso tem alternativas populares, o core traz uma implementação leve e um ponto de extensão; a biblioteca externa fica a critério do seu projeto. São assim o parser de query ([`queryParser`](./entrada#query-aninhada), para usar `qs`), o motor dos contratos ([`contracts.standard()`](./schemas#zod-valibot-e-arktype-o-motor-dos-contratos), para Zod, Valibot e ArkType), os [parsers de body](./entrada), os [serializadores](./respostas) e o logger.
 
 **Fora do escopo:** container de DI, módulos e providers; decorators de parâmetro (`@Body`, `@Param`), porque a interface é o `ctx`; interceptors, pipes e exception filters como conceitos separados; ORM, views e SSR, CLI geradora, GraphQL e WebSockets no core, compatibilidade com middlewares do Express, Bun, Deno e edge (por enquanto).

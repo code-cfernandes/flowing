@@ -14,6 +14,7 @@ O valor retornado pelo handler vira a resposta. Sem schema de resposta, o format
 | `string`                                | `text/plain; charset=utf-8`, sem aspas |
 | `Buffer` / `Uint8Array`                 | `application/octet-stream`             |
 | `Readable` (stream)                     | enviado em stream                      |
+| async iterable (generator, cursor)      | NDJSON, uma linha JSON por item        |
 | `undefined`                             | sem corpo                              |
 
 Um `Content-Type` definido no handler (`ctx.header('Content-Type', ...)`) sempre prevalece.
@@ -73,21 +74,24 @@ Os schemas de resposta valem para o que o **handler** envia. Middlewares e guard
 
 ## Helpers do `ctx`
 
-| Método                              | Uso                                                                                      |
-| ----------------------------------- | ---------------------------------------------------------------------------------------- |
-| `ctx.status(code)`                  | Define o status                                                                          |
-| `ctx.header(name, value)`           | Define um header da resposta                                                             |
-| `ctx.get(name)`                     | Lê um header da requisição                                                               |
-| `ctx.json(data)`                    | Envia JSON pelo pipeline (schema, filtro, status padrão)                                 |
-| `ctx.text(str)`                     | `text/plain; charset=utf-8`, pelo pipeline                                               |
-| `ctx.send(body, contentType?)`      | Qualquer corpo pelo pipeline: string, bytes, stream ou objeto (negociado pelo `Accept`)  |
-| `ctx.redirect(url, status?)`        | 302 por padrão; aceita 301, 303, 307, 308                                                |
-| `ctx.cookies`                       | Cookies da requisição (objeto sem protótipo)                                             |
-| `ctx.setCookie(name, value, opts?)` | Adiciona um `Set-Cookie`, com `HttpOnly`, `Secure`, `SameSite=Lax` e `Path=/` por padrão |
-| `ctx.clearCookie(name, opts?)`      | Remove um cookie (use o mesmo `path` e `domain` da criação)                              |
-| `ctx.throw(status, message)`        | Lança um `HttpError`                                                                     |
+| Método                               | Uso                                                                                      |
+| ------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `ctx.status(code)`                   | Define o status                                                                          |
+| `ctx.header(name, value)`            | Define um header da resposta                                                             |
+| `ctx.get(name)`                      | Lê um header da requisição                                                               |
+| `ctx.json(data)`                     | Envia JSON pelo pipeline (schema, filtro, status padrão)                                 |
+| `ctx.text(str)`                      | `text/plain; charset=utf-8`, pelo pipeline                                               |
+| `ctx.send(body, contentType?)`       | Qualquer corpo pelo pipeline: string, bytes, stream ou objeto (negociado pelo `Accept`)  |
+| `ctx.redirect(url, status?)`         | 302 por padrão; aceita 301, 303, 307, 308                                                |
+| `ctx.cookies`                        | Cookies da requisição (objeto sem protótipo)                                             |
+| `ctx.setCookie(name, value, opts?)`  | Adiciona um `Set-Cookie`, com `HttpOnly`, `Secure`, `SameSite=Lax` e `Path=/` por padrão |
+| `ctx.clearCookie(name, opts?)`       | Remove um cookie (use o mesmo `path` e `domain` da criação)                              |
+| `ctx.throw(status, message, code?)`  | Lança um `HttpError`                                                                     |
+| `ctx.sendFile(path, opts?)`          | Envia um arquivo, com `ETag` e `Range` ([arquivos](./estaticos-e-streaming))             |
+| `ctx.sse(opts?)`                     | Abre uma conexão de Server-Sent Events ([streaming](./estaticos-e-streaming))            |
+| `ctx.file(nome)` / `ctx.files(nome)` | Arquivos recebidos numa rota com `files` ([upload](./uploads))                           |
 
-Outros campos: `ctx.params`, `ctx.query`, `ctx.body`, `ctx.state`, `ctx.id`, `ctx.log`, `ctx.sentBody`, `ctx.sentType`, `ctx.ip`, `ctx.host`, `ctx.hostname`, `ctx.protocol`, `ctx.method`, `ctx.path`, `ctx.url`, `ctx.signal`, `ctx.abortReason`, `ctx.trace`, `ctx.req` e `ctx.res`.
+Outros campos: `ctx.params`, `ctx.query`, `ctx.body`, `ctx.state`, `ctx.id`, `ctx.log`, `ctx.sentBody`, `ctx.sentType`, `ctx.ip`, `ctx.host`, `ctx.hostname`, `ctx.protocol`, `ctx.method`, `ctx.path`, `ctx.url`, `ctx.signal`, `ctx.abortReason`, `ctx.trace`, `ctx.clientCertificate` ([mTLS](./seguranca#mtls-certificado-do-cliente)), `ctx.sent`, `ctx.req` e `ctx.res`.
 
 **`ctx.route`** diz qual rota atende a requisição: `{ method, path: '/v1/users/:id', owner: 'UserRoutes', handler: 'getUser', host?: '*.exemplo.com' }`. O `path` é o template já com os prefixos, nunca o path recebido, e o `host` é a regra de virtual host que venceu: os dois servem como rótulo de métrica sem explodir a cardinalidade. Fica `undefined` antes do roteamento e quando nenhuma rota atende (404, 405, healthcheck, OpenAPI).
 

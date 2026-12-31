@@ -480,3 +480,11 @@ request id → onRequest (observação) → Host → headers de segurança → h
 - **Ordem no estouro:** rejeitar a etapa com o 503 **antes** de cancelar o `ctx.signal`; senão o `AbortError` do handler vence e vira 500.
 - **O timer é por requisição e sempre limpo** quando o handler termina. A closure fica em `core/deadline.ts`, fora do caminho síncrono de `route-program.ts`.
 - **Testes:** `test/features/handler-timeout.test.ts`.
+
+## Encerramento com resposta em voo (B-16)
+
+- **Problema:** o `closeIdleConnections()` do Node considera ociosa a conexão cuja resposta já recebeu `end()`, mesmo com bytes por enviar, e a destrói.
+- **Solução:** o `listen()` mantém o conjunto de sockets abertos (`connections`), e `keepFlushing()` (`core/runtime/server.ts`) troca o `closeIdleConnections` da instância: durante a chamada, que é síncrona, o `destroy` dos sockets com `writableLength > 0` fica inerte. A troca é na instância porque o `server.close()` do Node também chama o método.
+- **Exceção:** as respostas que o próprio `close()` encerra ao cancelar o `ctx.signal` (SSE) não são esperadas.
+- **Limite:** o prazo do `close()` (`closeAllConnections`) continua cortando todos os sockets.
+- **Testes:** `test/features/shutdown.test.ts` e a suíte `test/integration/` (`pnpm test:integration`).

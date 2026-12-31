@@ -124,6 +124,16 @@ Quem conhece o `finfo` do PHP pode usar o [`wasmagic`](https://github.com/moshen
 
 ## Limites globais
 
+Os limites do app valem para todas as rotas com `files`. Estourado um deles, ou com um formulário que não dá para ler, a resposta também sai em Problem Details:
+
+| Situação                                    | Status | `code`              |
+| ------------------------------------------- | ------ | ------------------- |
+| Mais arquivos que `limits.files`            | 413    | `TOO_MANY_FILES`    |
+| Mais campos de texto que `limits.fields`    | 413    | `TOO_MANY_FIELDS`   |
+| Mais partes que `limits.parts`              | 413    | `TOO_MANY_PARTS`    |
+| Campo de texto maior que `limits.fieldSize` | 413    | `FIELD_TOO_LARGE`   |
+| `multipart/form-data` malformado            | 400    | `INVALID_MULTIPART` |
+
 ```ts
 createApp({
   uploads: {

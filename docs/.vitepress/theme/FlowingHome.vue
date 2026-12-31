@@ -27,7 +27,7 @@ const contract = [
 const included = [
   {
     term: 'Segurança',
-    text: 'Headers de segurança, validação de Host, CSRF, CORS, rate limit, limite de body e timeouts, ligados por padrão.',
+    text: 'Headers de segurança, validação de Host, limite de body e timeouts ligados por padrão; CSRF, CORS e rate limit prontos para ligar.',
   },
   { term: 'Composição', text: 'app.mount() e app.group() com prefixos, middlewares, guards, hooks e virtual hosts. Sem container de DI.' },
   {

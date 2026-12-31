@@ -176,7 +176,7 @@ createApp({ parsers: { 'application/x-www-form-urlencoded': urlencoded } });
 O navegador envia formulários de outro site sem preflight. Com sessão por cookie, use o `csrf()` (veja [Segurança](./seguranca)).
 :::
 
-Um parser nativo, opt-in, está registrado como a spec F-52; até lá, use o exemplo. Para chaves aninhadas (`a[b]=1`), use o `qs`.
+O FlowingTS ainda não traz um parser de formulário nativo: use o do exemplo. Para chaves aninhadas (`a[b]=1`), use o `qs`.
 
 ## Como experimentar sem arriscar a produção
 

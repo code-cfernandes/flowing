@@ -89,4 +89,4 @@ events(ctx: Context) {
 Um `async *handler()` devolve o iterador na hora, então o prazo não o cobre: se a primeira linha travar no banco, a resposta fica pendurada. O mesmo vale para um `Readable` que nunca emite. Passe o `ctx.signal` à fonte e configure o timeout do driver.
 :::
 
-- **No shutdown:** os streams já iniciados (SSE, NDJSON) recebem o cancelamento e fecham na hora, em vez de segurar o encerramento até o prazo. Requisições comuns continuam até terminar.
+- **No shutdown:** os streams já iniciados recebem o cancelamento (`SHUTDOWN`). O SSE fecha na hora. O NDJSON para no item seguinte, e um `Readable`, ou uma fonte parada, precisa observar o `ctx.signal`; senão segura o encerramento até o prazo. Requisições comuns continuam até terminar.
