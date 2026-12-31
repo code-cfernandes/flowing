@@ -97,7 +97,6 @@ describe('F-56 · shutdown sob carga', () => {
       assert.equal(reply.body.toString(), 'data: open\n\n');
     }
 
-    // Um de cada vez: nenhuma outra resposta termina enquanto o download ainda esvazia o socket (ver o `todo` abaixo).
     const downloaded = await read(file.response);
     assert.equal(downloaded.status, 200);
     assert.equal(downloaded.body.length, download.length);
@@ -185,9 +184,8 @@ describe('F-56 · shutdown sob carga', () => {
     assert.equal(app.messages('onShutdown').length, 0);
   });
 
-  // O `res.end()` já foi chamado, mas os bytes ainda estão no processo: o `closeIdleConnections()` do Node trata a
-  // conexão como ociosa e a destrói. Vale para o `server.close()` e para cada resposta que termina durante o fechamento.
-  it('resposta grande já encerrada, com o cliente ainda lendo, chega inteira', { todo: 'B-16: o shutdown trunca a resposta' }, async () => {
+  // B-16: o `res.end()` já foi chamado, mas os bytes ainda estão no processo quando o shutdown começa.
+  it('resposta grande já encerrada, com o cliente ainda lendo, chega inteira', async () => {
     const app = await start({ shutdown: { timeoutMs: 30_000 }, bufferedBytes: BIG });
     const { req, response } = open(app.port, { path: '/buffered' });
     req.end();
