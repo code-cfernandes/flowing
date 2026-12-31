@@ -10,6 +10,7 @@
 | `requireSchemas`   | `false`               | Exige schemas de body e de resposta no registro das rotas                                  |
 | `securityHeaders`  | `'api'`               | `'api'`, `'web'`, um objeto de opções, ou `false` para desligar                            |
 | `serializers`      | —                     | Serializadores por content type, para responder em outros formatos                         |
+| `uploads`          | 10 MB por arquivo     | Limites, pasta dos temporários e detector de conteúdo do [upload](../guia/uploads)         |
 | `shutdown`         | SIGINT/SIGTERM, 10s   | `signals`, `timeoutMs`, `drainDelayMs`, `onShutdown`, `exit`; `false` desliga              |
 | `protoPoisoning`   | `'error'`             | Body com `__proto__`/`constructor.prototype`: `'error'` (400) ou `'remove'`                |
 | `trustProxy`       | `false`               | `true` ou o número de proxies: `ctx.ip`/`host`/`protocol` passam a usar os `X-Forwarded-*` |

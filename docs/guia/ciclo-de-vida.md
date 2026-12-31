@@ -62,6 +62,7 @@ await app.listen({
 ### Planos futuros
 
 - **HTTP/2** (com fallback para HTTP/1.1 via ALPN). Ainda não é suportado pelo `listen()`. O modo de compatibilidade do Node muda partes do ciclo de vida: o shutdown usa GOAWAY, e não `Connection: close`; não existem `requestTimeout` nem `headersTimeout`; os limites de streams precisam de padrão seguro. Por isso, entra numa versão própria. Num servidor próprio com `http2` em modo compat (`app.callback()`), o `:authority` vale como o host, e um `Host` diferente dele recebe 400 `INVALID_HOST`. Até lá, o proxy à frente pode falar HTTP/2 com o cliente e HTTP/1.1 com o app.
+
 ## Encerramento gracioso
 
 **Encerramento gracioso, sem código.** Com `listen()`, um SIGINT ou SIGTERM faz o app parar de aceitar conexões, esperar as requisições em andamento (com prazo) e sair com código 0:

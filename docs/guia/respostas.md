@@ -14,6 +14,7 @@ O valor retornado pelo handler vira a resposta. Sem schema de resposta, o format
 | `string`                                | `text/plain; charset=utf-8`, sem aspas |
 | `Buffer` / `Uint8Array`                 | `application/octet-stream`             |
 | `Readable` (stream)                     | enviado em stream                      |
+| async iterable (generator, cursor)      | NDJSON, uma linha JSON por item        |
 | `undefined`                             | sem corpo                              |
 
 Um `Content-Type` definido no handler (`ctx.header('Content-Type', ...)`) sempre prevalece.
