@@ -9,6 +9,8 @@ e a _patch_ só com correções.
 
 ## [Não lançado]
 
+## [0.23.1] - 2026-12-30
+
 ### Adicionado
 
 - **Suíte de integração (F-56, fase 1):** `pnpm test:integration` roda, fora do `pnpm test`, o app como processo filho e recebe sinais de verdade: shutdown com requisições lentas, keep-alive ociosas, SSE, download e upload em andamento, `drainDelayMs`, prazo esgotado e segundo sinal. Roda no CI em Node 22 e 26. Só para quem contribui: o pacote publicado não muda.
@@ -713,7 +715,8 @@ Primeira versão pública.
 - Node.js 22 ou superior.
 - TypeScript 5.2 ou superior, com decorators padrão (TC39), sem `experimentalDecorators`.
 
-[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.23.0...HEAD
+[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.23.1...HEAD
+[0.23.1]: https://github.com/code-cfernandes/flowing/compare/v0.23.0...v0.23.1
 [0.23.0]: https://github.com/code-cfernandes/flowing/compare/v0.22.1...v0.23.0
 [0.22.1]: https://github.com/code-cfernandes/flowing/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/code-cfernandes/flowing/compare/v0.21.0...v0.22.0
