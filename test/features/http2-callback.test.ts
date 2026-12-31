@@ -154,9 +154,20 @@ function send(headers: http2.OutgoingHttpHeaders, body?: string | Buffer, open =
       reply.body += chunk;
     });
     stream.on('error', () => {});
-    stream.on('close', () => {
+    const done = () => {
       reply.rstCode = stream.rstCode;
       resolve(reply);
+    };
+    stream.on('close', done);
+    // Node 22: com bytes presos pelo controle de fluxo, o cliente recebe o RST (`closed`) mas nem sempre emite `close`.
+    // Sem o RST do servidor, `closed` continua false e o teste estoura o prazo.
+    stream.on('end', () => {
+      const poll = () => {
+        if (!stream.closed) return void setTimeout(poll, 5).unref();
+        done();
+        stream.destroy();
+      };
+      poll();
     });
     if (body !== undefined) {
       if (open) stream.write(body);
