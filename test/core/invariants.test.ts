@@ -95,7 +95,7 @@ describe('invariante 3 · campos do ctx estáveis durante a requisição', () =>
       .mount(S)
       .inject({ url: '/s?a=1&b=2', headers: { host: 'API.exemplo.com:8080' } });
     assert.deepEqual(res.json(), { href: 'http://api.exemplo.com:8080/s?a=1&b=2' });
-    assert.deepEqual(seen.query, { a: '1', b: '2' });
+    assert.deepEqual({ ...(seen.query as object) }, { a: '1', b: '2' });
     assert.equal(seen.hostname, 'API.exemplo.com');
   });
 });

@@ -69,6 +69,44 @@ describe('F-26 · queryParser', () => {
     assert.equal((await arr.inject('/membros/raw')).status, 400);
   });
 
+  it('campo opcional de nome herdado e ausente não gera 400 (B-17)', async () => {
+    @Router('/opt')
+    class Opt {
+      @Get('/', { query: Type.Object({ valueOf: Type.Optional(Type.String()) }) }) x(ctx: Context) {
+        return ctx.query;
+      }
+    }
+    const app = createApp({ logger: false, shutdown: false, queryParser: (raw) => qs.parse(raw, { allowPrototypes: true }) });
+    app.mount(Opt);
+    const res = await app.inject('/opt?ok=1');
+    assert.equal(res.status, 200, res.body);
+    assert.deepEqual(res.json(), { ok: '1' });
+  });
+
+  it('nenhum nível do objeto aninhado tem protótipo (B-17)', async () => {
+    const prototypes: (object | null)[] = [];
+    const visit = (value: unknown): void => {
+      if (typeof value !== 'object' || value === null) return;
+      if (!Array.isArray(value)) prototypes.push(Object.getPrototypeOf(value) as object | null);
+      for (const child of Object.values(value)) visit(child);
+    };
+    @Router('/proto')
+    class Proto {
+      @Get('/') x(ctx: Context) {
+        visit(ctx.query);
+        return {};
+      }
+    }
+    const app = createApp({
+      logger: false,
+      shutdown: false,
+      queryParser: (raw) => qs.parse(raw, { allowPrototypes: true, depth: 5 }),
+    });
+    app.mount(Proto);
+    assert.equal((await app.inject('/proto?a[b][c]=1&d[][e]=2&toString=f')).status, 200);
+    assert.deepEqual(prototypes, [null, null, null, null]);
+  });
+
   it('sem queryParser, nada muda: chaves repetidas viram array e a sintaxe aninhada é literal', async () => {
     const app = createApp({ logger: false, shutdown: false });
     app.mount(Membros);

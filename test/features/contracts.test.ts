@@ -96,6 +96,24 @@ describe('F-27 · contracts.standard() (Zod)', () => {
   });
 });
 
+describe('B-17 · campo de query com nome herdado do objeto (Zod)', () => {
+  it('opcional: 200 com o campo ausente ou presente', async () => {
+    @Router('/b17z')
+    class Z {
+      @Get('/', { query: z.object({ toString: z.string().optional() }) }) x(ctx: Context) {
+        return ctx.query;
+      }
+    }
+    const a = createApp({ logger: false, shutdown: false, contracts: contracts.standard() }).mount(Z);
+    const absent = await a.inject('/b17z');
+    assert.equal(absent.status, 200, absent.body);
+    assert.deepEqual(absent.json(), {});
+    const present = await a.inject('/b17z?toString=a');
+    assert.equal(present.status, 200, present.body);
+    assert.deepEqual(present.json(), { toString: 'a' });
+  });
+});
+
 describe('F-27 · sem mistura de motores', () => {
   it('TypeBox num app standard e Zod no nativo falham no registro, com a dica certa', () => {
     @Router('/tb')

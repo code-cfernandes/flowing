@@ -114,6 +114,83 @@ describe('B-07 · query com chaves repetidas', () => {
   });
 });
 
+describe('B-17 · query com nome herdado do objeto', () => {
+  @Router('/b17')
+  class C {
+    @Get('/raw') raw(ctx: Context) {
+      return ctx.query;
+    }
+
+    @Get('/string', { query: Type.Object({ toString: Type.String() }) }) string(ctx: Context) {
+      return ctx.query;
+    }
+
+    @Get('/number', { query: Type.Object({ valueOf: Type.Number() }) }) number(ctx: Context) {
+      return ctx.query;
+    }
+
+    @Get('/array', { query: Type.Object({ toString: Type.Array(Type.String()) }) }) array(ctx: Context) {
+      return ctx.query;
+    }
+
+    @Get('/optional', { query: Type.Object({ valueOf: Type.Optional(Type.String()) }) }) optional(ctx: Context) {
+      return ctx.query;
+    }
+
+    @Get('/default', { query: Type.Object({ valueOf: Type.Optional(Type.String({ default: 'x' })) }) })
+    withDefault(ctx: Context) {
+      return ctx.query;
+    }
+
+    @Get('/required', { query: Type.Object({ toString: Type.Unknown() }) }) required(ctx: Context) {
+      return ctx.query;
+    }
+
+    @Get('/record', { query: Type.Record(Type.String(), Type.String()) }) record(ctx: Context) {
+      return ctx.query;
+    }
+
+    @Get('/open', { query: Type.Object({ a: Type.Optional(Type.String()) }) }) open(ctx: Context) {
+      return ctx.query;
+    }
+
+    @Get('/closed', { query: Type.Object({ a: Type.Optional(Type.String()) }, { additionalProperties: false }) })
+    closed(ctx: Context) {
+      return ctx.query;
+    }
+  }
+
+  const app = createApp({ logger: false, shutdown: false }).mount(C);
+
+  const ok: [string, unknown][] = [
+    ['/raw?toString=a', { toString: 'a' }],
+    ['/raw?toString=a&toString=b', { toString: ['a', 'b'] }],
+    ['/string?toString=a', { toString: 'a' }],
+    ['/number?valueOf=1', { valueOf: 1 }],
+    ['/array?toString=a', { toString: ['a'] }],
+    ['/optional', {}],
+    ['/default', { valueOf: 'x' }],
+    ['/record?toString=a', { toString: 'a' }],
+    ['/open?toString=a', { toString: 'a' }],
+  ];
+
+  for (const [url, expected] of ok) {
+    it(`200 em ${url}`, async () => {
+      const res = await app.inject('/b17' + url);
+      assert.equal(res.status, 200, res.body);
+      assert.deepEqual(res.json(), expected);
+    });
+  }
+
+  it('campo obrigatório ausente é cobrado, mesmo com nome herdado', async () => {
+    assert.equal((await app.inject('/b17/required')).status, 400);
+  });
+
+  it('additionalProperties: false continua recusando o campo extra', async () => {
+    assert.equal((await app.inject('/b17/closed?toString=a')).status, 400);
+  });
+});
+
 describe('B-10 · controllers com dependências', () => {
   class Repo {
     find() {
