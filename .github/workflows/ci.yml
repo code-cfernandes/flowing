@@ -37,6 +37,27 @@ jobs:
       - name: require('flowingts') a partir de CommonJS
         run: node -e "const s = require('flowingts'); if (typeof s.createApp !== 'function') process.exit(1); console.log('ok')"
 
+  integration:
+    # F-56: cenários adversos com servidor real e processo filho, fora do `pnpm test`
+    name: Integration (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 26]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.16.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:integration
+
   lint:
     # F-21: lint e formatação (Biome); `pnpm format` corrige a formatação localmente
     name: Lint
