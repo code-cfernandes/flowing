@@ -161,7 +161,7 @@ Os 393 testes garantem estes comportamentos. A refatoração precisa preservá-l
 2. Os headers de segurança continuam **sobrescrevíveis** por middleware ou handler, por exemplo a CSP própria do `/docs`.
 3. Um middleware que lê `ctx.url`, `ctx.query` ou `ctx.log` em qualquer momento continua recebendo o mesmo valor, se esses campos passarem a ser preguiçosos.
 4. Headers de segurança também no preflight CORS e no 400 de `Host` inválido. Hoje funcionam, mas não têm teste.
-5. O body JSON já está lido quando os **middlewares globais** rodam (o body parser é o primeiro `use()`). Um middleware de auditoria pode depender disso. Garantia complementar (F-53): em `app.beforeBody()`, `ctx.body` é sempre `undefined` e nenhum byte do corpo foi consumido pelo framework.
+5. O body JSON já está lido quando os **middlewares globais** rodam (o body parser é o primeiro `use()`). Um middleware de auditoria pode depender disso. Exceção: o `multipart/form-data` (upload e `multipart()`, F-57) é lido na rota. Garantia complementar (F-53): em `app.beforeBody()`, `ctx.body` é sempre `undefined` e nenhum byte do corpo foi consumido pelo framework.
 
 ## Desempenho: ponto de partida
 
@@ -468,6 +468,17 @@ para o V8. Um download de 64 KB atravessa várias coletas rápidas.
   parser do usuário continua virando 400; a marca `kParsesEmpty` entrega também o corpo vazio.
 - **`URLSearchParams` do Node é quadrático com nomes sem `=`** (`a&a&a…`; 500 mil em 3,4 s na 26.13): o parser
   acrescenta o `=` antes de decodificar.
+
+## Formulários multipart só de texto (F-57)
+
+- **`core/multipart.ts`:** `multipart()` é um valor marcado por `kMultipart`, não um `BodyParser`. O `compileParsers` o
+  deixa fora do mapa do `bodyReader` e guarda o `bodyLimit` em `AppCore.formLimit`.
+- **Leitura na rota:** o `buildRouteProgram` monta, para rotas sem `files`, um `UploadPlan` sem regras e com teto
+  (`maxBytes`), e o `terminal` usa o mesmo `receive` do upload quando o tipo é multipart, o método não é `GET`/`HEAD` e
+  `req.readableDidRead` é falso. Ler antes do roteamento esvaziaria o stream das rotas com `files` e do `multer`.
+- **Exceção ao invariante 5:** ele trata do JSON (e dos `parsers` comuns). O multipart ainda não foi lido quando os
+  middlewares globais rodam.
+- Sem a opção, resta uma comparação por requisição.
 
 ## Etapa antes do body (F-53)
 

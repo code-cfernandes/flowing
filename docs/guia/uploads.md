@@ -59,6 +59,20 @@ Os campos de texto chegam em `ctx.body` e são validados pelo contrato `body`:
 - **Campo repetido vira array:** `tag=a&tag=b` chega como `['a', 'b']`. Declare `Type.Array(Type.String())`; um `Type.String()` recusa o envio repetido com 400.
 - **Nomes com colchetes ficam literais:** `usuario[nome]` é a chave `'usuario[nome]'`, sem virar objeto aninhado.
 
+## Formulário só de texto numa rota {#formulario-em-uma-rota}
+
+Para ler um `multipart/form-data` sem arquivos em uma rota específica, declare `files: {}`:
+
+```ts
+const contato = { body: Type.Object({ nome: Type.String() }), files: {} } satisfies RouteSchemas;
+```
+
+`ctx.body` é preenchido e validado como acima, e qualquer arquivo recebe 400 `UNEXPECTED_FILE`. A rota passa a exigir multipart (outro tipo recebe 415) e sai assim no OpenAPI.
+
+::: warning O `bodyLimit` não se aplica
+Como em toda rota com `files`, valem só os limites por campo e por quantidade (`uploads.limits`): com os padrões, o corpo pode passar de 1 MB. Para um teto no corpo inteiro, use o [`multipart()`](./entrada#formularios-multipart), que respeita o `bodyLimit` e vale para o app inteiro.
+:::
+
 ## O arquivo no handler
 
 `ctx.file(nome)` e `ctx.files(nome)` são síncronos: o arquivo já foi recebido. Cada arquivo traz:
@@ -175,4 +189,4 @@ async enviar(ctx: Context<typeof enviar>) {
 - **CSRF:** o navegador envia `multipart/form-data` de outro site sem preflight. Em rotas com sessão por cookie, use o middleware `csrf()`.
 - **Nome do arquivo:** o temporário tem nome gerado, e o caminho enviado pelo cliente é descartado. Ao salvar, gere o nome você também.
 - **Corpo recusado:** quando um arquivo é recusado no meio do envio, o FlowingTS lê e descarta o resto do corpo, sem guardá-lo, até 1 MB ou 2 segundos, para o cliente receber o 400 ou o 413. Acima disso, responde e fecha a conexão.
-- **Rotas sem `files`** não leem o multipart: o corpo fica intacto em `ctx.req`, e o `multer` continua funcionando como antes (veja [Vindo do Express](./vindo-do-express)).
+- **Rotas sem `files`** não leem o multipart: o corpo fica intacto em `ctx.req`, e o `multer` continua funcionando como antes (veja [Vindo do Express](./vindo-do-express)). A exceção é um app com o [`multipart()`](./entrada#formularios-multipart) registrado: ele lê os campos de texto na rota, depois dos middlewares; o `multer` como middleware continua funcionando, mas ler `ctx.req` no handler não.

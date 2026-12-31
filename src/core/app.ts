@@ -106,6 +106,8 @@ export class FlowingApp {
       allowedHosts: opts.allowedHosts ? compileHostMatcher(opts.allowedHosts) : undefined,
       serializers: new Map(Object.entries(opts.serializers ?? {}).map(([type, fn]) => [mediaType(type), fn])),
       uploads: uploadSettings(opts.uploads),
+      // Definido pelo `RequestHandler`, que normaliza os `parsers`, antes de qualquer `mount()`.
+      formLimit: undefined,
       applySecurityHeaders: opts.securityHeaders !== false ? buildSecurityHeaders(opts.securityHeaders) : undefined,
     };
     this.registry = new RouteRegistry(

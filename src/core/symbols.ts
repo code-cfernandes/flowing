@@ -28,5 +28,7 @@ export const kContracts = Symbol('flowing.contracts');
 export const kFiles = Symbol('flowing.files');
 /** @internal Marca o parser nativo que recebe também o corpo vazio (F-52). */
 export const kParsesEmpty = Symbol('flowing.parsesEmpty');
+/** @internal Marca o valor de `multipart()` em `parsers` (F-57). */
+export const kMultipart = Symbol('flowing.multipart');
 /** @internal Recurso com `close()` que um middleware carrega; o app o fecha no `onClose` (S-13). */
 export const kResource = Symbol('flowing.resource');

@@ -9,6 +9,22 @@ e a _patch_ só com correções.
 
 ## [Não lançado]
 
+## [0.25.0] - 2026-12-31
+
+### Adicionado
+
+- **Formulário `multipart/form-data` só de texto (F-57):** `multipart()`, desligado até ser registrado: `createApp({ parsers: { 'multipart/form-data': multipart() } })`. Rotas sem `files` recebem os campos em `ctx.body`, validados com coerção, com o `bodyLimit` para o total e os `uploads.limits` para campos e partes; um arquivo recebe 400 `UNEXPECTED_FILE`. Rotas com `files` não mudam. Para uma só rota, `files: {}` já fazia isso (agora documentado; ali o `bodyLimit` não se aplica).
+  - **Atenção, se algum handler lê o corpo multipart:** com o `multipart()` registrado, ler `ctx.req` (ou usar o `busboy`) **dentro do handler** deixa de funcionar nas rotas sem `files`. Mova a leitura para um middleware, como o `multer`, ou não registre o `multipart()`. Sem o registro, nada muda.
+  - Diferente do JSON, o multipart é lido depois dos middlewares e guards: neles, `ctx.body` é `undefined`.
+
+### Corrigido
+
+- **Campo de formulário chamado `toString` no upload:** os campos de texto iam para um objeto com protótipo, e um campo `toString` (ou `valueOf`) virava um array com a função herdada. Agora `ctx.body` das rotas com `files` não tem protótipo (`ctx.body.hasOwnProperty` deixa de existir; use `Object.hasOwn`), e campos repetidos não recopiam o array.
+
+### Segurança
+
+- **CSRF:** o navegador envia multipart de outro site sem preflight, e o `multipart()` vale para o app inteiro. Com sessão por cookie, use o `csrf()`.
+
 ## [0.24.0] - 2026-12-31
 
 ### Adicionado
@@ -732,7 +748,8 @@ Primeira versão pública.
 - Node.js 22 ou superior.
 - TypeScript 5.2 ou superior, com decorators padrão (TC39), sem `experimentalDecorators`.
 
-[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.24.0...HEAD
+[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.25.0...HEAD
+[0.25.0]: https://github.com/code-cfernandes/flowing/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/code-cfernandes/flowing/compare/v0.23.2...v0.24.0
 [0.23.2]: https://github.com/code-cfernandes/flowing/compare/v0.23.1...v0.23.2
 [0.23.1]: https://github.com/code-cfernandes/flowing/compare/v0.23.0...v0.23.1

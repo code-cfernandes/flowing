@@ -35,6 +35,8 @@ export interface AppCore {
   readonly serializers: ReadonlyMap<string, Serializer>;
   /** Configuração de upload (F-46), resolvida na criação do app. */
   readonly uploads: UploadSettings;
+  /** Com `multipart()` em `parsers` (F-57), o `bodyLimit` do formulário de texto; `undefined` desliga a leitura. */
+  formLimit: number | undefined;
   readonly allowedHosts: ((hostname: string, host: string) => boolean) | undefined;
   readonly applySecurityHeaders: ((res: http.ServerResponse) => void) | undefined;
 }

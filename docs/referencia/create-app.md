@@ -2,10 +2,10 @@
 
 | Opção              | Padrão                | Descrição                                                                                  |
 | ------------------ | --------------------- | ------------------------------------------------------------------------------------------ |
-| `bodyLimit`        | `1048576`             | Tamanho máximo do body JSON, em bytes                                                      |
+| `bodyLimit`        | `1048576`             | Tamanho máximo do body (JSON, `parsers` e `multipart()`), em bytes                         |
 | `queryMaxKeys`     | `1000`                | Máximo de pares lidos da query string                                                      |
 | `queryParser`      | —                     | Parser de query próprio, como o `qs`, para sintaxes aninhadas                              |
-| `parsers`          | —                     | Parsers de body por tipo de mídia, além do JSON; para formulários, `urlencoded()`          |
+| `parsers`          | —                     | Parsers de body além do JSON; para formulários, `urlencoded()` e `multipart()`             |
 | `contracts`        | `contracts.native()`  | O motor dos contratos: `contracts.standard()` para Zod, Valibot e ArkType                  |
 | `requireSchemas`   | `false`               | Exige schemas de body e de resposta no registro das rotas                                  |
 | `securityHeaders`  | `'api'`               | `'api'`, `'web'`, um objeto de opções, ou `false` para desligar                            |
@@ -37,5 +37,7 @@ Métodos do app: `use()`, `beforeBody()`, `mount()`, `group()`, `static()`, `hea
 `beforeBody({ middlewares, guards })` registra o que roda **antes** da leitura do body, com pelo menos uma das duas opções (veja [Antes do body](../guia/middlewares-e-guards#antes-do-body-beforebody)). Chamadas se somam na ordem.
 
 `urlencoded({ maxFields })` é o parser nativo de `application/x-www-form-urlencoded`, desligado até ser registrado em `parsers`; `maxFields` (padrão `1000`) precisa ser um inteiro positivo, ou o app falha na criação. Veja [Formulários urlencoded](../guia/entrada#formularios-urlencoded).
+
+`multipart()`, registrado em `'multipart/form-data'` (outro tipo de mídia falha na criação), liga a leitura de formulários só de texto nas rotas sem `files`. Não tem opções. Veja [Formulários multipart](../guia/entrada#formularios-multipart).
 
 O body só é lido como JSON quando o `Content-Type` é `application/json` ou `application/*+json`.

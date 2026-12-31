@@ -23,6 +23,7 @@ export { detectors } from './uploads/receive.ts';
 export type { ContentDetector, FileInfo, FileRule, FileRules, Size, UploadedFile, UploadsOptions } from './uploads/types.ts';
 export type { BodyParser } from './body-parser.ts';
 export { urlencoded, type UrlencodedOptions } from './urlencoded.ts';
+export { multipart, type MultipartParser } from './multipart.ts';
 export { MountedGroup, RouteGroupScope } from './mounted-group.ts';
 export type { Middleware } from './compose.ts';
 export type { Guard } from './guard.ts';
