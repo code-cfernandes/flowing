@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
-import type { AddressInfo } from 'node:net';
+import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
+import http from 'node:http';
+import https from 'node:https';
+import { type AddressInfo, connect } from 'node:net';
 import { describe, it, mock } from 'node:test';
-import { createApp, Get, Router } from 'flowingts';
+import { type Context, createApp, Get, Router } from 'flowingts';
 
 // O handler avisa quando começou, para o teste enviar o sinal com a requisição de fato em andamento.
 let markStarted: () => void = () => {};
@@ -135,6 +139,168 @@ describe('F-07 · graceful shutdown', () => {
       await tick(150);
     } finally {
       exit.mock.restore();
+    }
+  });
+});
+
+/** Bem maior que os buffers de socket do loopback: com o cliente parado, a resposta não sai toda do processo. */
+const BIG = 32 * 1024 * 1024;
+const tls = (file: string) => readFileSync(new URL(`../fixtures/tls/${file}`, import.meta.url));
+
+// O `/b/gate` avisa quando começou e só termina quando o teste manda.
+let gateStarted: () => void = () => {};
+let openGate: () => void = () => {};
+@Router('/b')
+class Buffered {
+  @Get('/big') big(ctx: Context) {
+    ctx.send(Buffer.alloc(BIG, 'a'));
+  }
+  @Get('/small') small() {
+    return { ok: true };
+  }
+  @Get('/gate') async gate() {
+    const gate = new Promise<void>((resolve) => {
+      openGate = resolve;
+    });
+    gateStarted();
+    await gate;
+    return { ok: true };
+  }
+  @Get('/sse') events(ctx: Context) {
+    ctx.sse().send({ data: 'x'.repeat(BIG) });
+  }
+}
+
+describe('B-16 · close() com resposta encerrada e ainda não lida', () => {
+  // Keep-alive longo: quem fecha as conexões aqui é o shutdown.
+  const bufferedApp = () => createApp({ logger: false, shutdown: false, timeouts: { keepAliveTimeout: 60_000 } }).mount(Buffered);
+  const portOf = (server: { address(): unknown }) => (server.address() as AddressInfo).port;
+
+  /** Requisição que para nos headers: o corpo só anda quando alguém chama `received()`. */
+  async function paused(port: number, path: string, agent: http.Agent) {
+    const secure = agent instanceof https.Agent;
+    const options = { host: '127.0.0.1', port, path, agent, ...(secure ? { ca: tls('default.crt'), servername: 'localhost' } : {}) };
+    const req = (secure ? https : http).get(options);
+    req.on('error', () => {});
+    const [res] = (await once(req, 'response')) as [http.IncomingMessage];
+    res.on('error', () => {});
+    return res;
+  }
+
+  /** Lê até o fim ou até o corte. */
+  function received(res: http.IncomingMessage): Promise<{ bytes: number; complete: boolean }> {
+    return new Promise((resolve) => {
+      let bytes = 0;
+      res.on('data', (chunk: Buffer) => {
+        bytes += chunk.length;
+      });
+      res.once('close', () => resolve({ bytes, complete: res.complete }));
+    });
+  }
+  const whole = { bytes: BIG, complete: true };
+
+  it('HTTPS: a resposta chega inteira', async () => {
+    const app = bufferedApp();
+    const agent = new https.Agent({ keepAlive: true });
+    try {
+      const server = await app.listen({ port: 0, tls: { key: tls('default.key'), cert: tls('default.crt') } });
+      const res = await paused(portOf(server), '/b/big', agent);
+      const closed = app.close(60_000);
+      assert.deepEqual(await received(res), whole);
+      await closed;
+    } finally {
+      agent.destroy();
+      await app.close(0);
+    }
+  });
+
+  it('outra resposta que termina durante o fechamento não corta a que ainda está sendo lida', async () => {
+    const app = bufferedApp();
+    let gateDone: () => void = () => {};
+    const gateClosed = new Promise<void>((resolve) => {
+      gateDone = resolve;
+    });
+    app.onResponse((ctx) => {
+      if (ctx.path === '/b/gate') gateDone();
+    });
+    const agent = new http.Agent({ keepAlive: true });
+    try {
+      const port = portOf(await app.listen(0));
+      const big = await paused(port, '/b/big', agent);
+      const started = new Promise<void>((resolve) => {
+        gateStarted = resolve;
+      });
+      const gate = paused(port, '/b/gate', agent).then(received);
+      await started;
+
+      const closed = app.close(60_000);
+      openGate();
+      assert.equal((await gate).complete, true);
+      await gateClosed; // o servidor já tratou o fim da outra resposta
+      assert.deepEqual(await received(big), whole);
+      await closed;
+    } finally {
+      agent.destroy();
+      await app.close(0);
+    }
+  });
+
+  it('a keep-alive ociosa fecha sem esperar pela conexão que ainda está enviando', async () => {
+    const app = bufferedApp();
+    const agent = new http.Agent({ keepAlive: true });
+    let idle: ReturnType<typeof connect> | undefined;
+    try {
+      const port = portOf(await app.listen(0));
+      idle = connect(port, '127.0.0.1');
+      idle.on('error', () => {});
+      idle.write('GET /b/small HTTP/1.1\r\nHost: localhost\r\n\r\n');
+      await once(idle, 'data');
+      const idleClosed = once(idle, 'close');
+      const big = await paused(port, '/b/big', agent);
+
+      const closed = app.close(60_000);
+      await idleClosed; // com o download ainda parado
+      assert.deepEqual(await received(big), whole);
+      await closed;
+    } finally {
+      idle?.destroy();
+      agent.destroy();
+      await app.close(0);
+    }
+  });
+
+  it('cliente que nunca lê é cortado só no prazo', async () => {
+    const graceMs = 500;
+    const app = bufferedApp();
+    const agent = new http.Agent({ keepAlive: true });
+    try {
+      const res = await paused(portOf(await app.listen(0)), '/b/big', agent);
+      const from = performance.now();
+      await app.close(graceMs);
+      // Folga para a granularidade dos timers.
+      assert.ok(performance.now() - from >= graceMs - 50, 'não corta antes do prazo');
+      assert.equal((await received(res)).complete, false);
+    } finally {
+      agent.destroy();
+      await app.close(0);
+    }
+  });
+
+  it('SSE com cliente parado não espera o prazo, ao contrário da resposta já encerrada', async () => {
+    const app = bufferedApp();
+    const agent = new http.Agent({ keepAlive: true });
+    try {
+      const port = portOf(await app.listen(0));
+      await paused(port, '/b/sse', agent); // nunca é lida
+      const big = await paused(port, '/b/big', agent);
+
+      // Se o SSE fosse esperado, o `close()` só terminaria no prazo, além do limite do teste.
+      const closed = app.close(60_000);
+      assert.deepEqual(await received(big), whole);
+      await closed;
+    } finally {
+      agent.destroy();
+      await app.close(0);
     }
   });
 });

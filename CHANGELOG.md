@@ -13,6 +13,11 @@ e a _patch_ só com correções.
 
 - **Suíte de integração (F-56, fase 1):** `pnpm test:integration` roda, fora do `pnpm test`, o app como processo filho e recebe sinais de verdade: shutdown com requisições lentas, keep-alive ociosas, SSE, download e upload em andamento, `drainDelayMs`, prazo esgotado e segundo sinal. Roda no CI em Node 22 e 26. Só para quem contribui: o pacote publicado não muda.
 
+### Corrigido
+
+- **`app.close()` truncava a resposta que o cliente ainda estava lendo (B-16):** com o `res.end()` já chamado e bytes ainda por enviar (um `ctx.send(Buffer)` grande, por exemplo), o shutdown, direto ou por sinal, destruía a conexão, em HTTP e HTTPS, e o `onResponse` ainda informava `completed`. Agora a resposta é entregue inteira e a conexão é fechada depois.
+  - **O `close()` pode demorar mais:** ele passa a esperar o cliente que não terminou de ler, até o prazo (10 s por padrão). Antes voltava na hora, truncando. Isso pode aparecer em testes que não leem um corpo maior que os buffers do socket; `app.close(0)` corta na hora. Conexões ociosas continuam fechando logo, e SSE continua sendo encerrado sem esperar.
+
 ## [0.23.0] - 2026-12-30
 
 ### Adicionado
