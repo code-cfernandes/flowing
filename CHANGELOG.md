@@ -9,6 +9,10 @@ e a _patch_ só com correções.
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Suíte de integração (F-56, fase 1):** `pnpm test:integration` roda, fora do `pnpm test`, o app como processo filho e recebe sinais de verdade: shutdown com requisições lentas, keep-alive ociosas, SSE, download e upload em andamento, `drainDelayMs`, prazo esgotado e segundo sinal. Roda no CI em Node 22 e 26. Só para quem contribui: o pacote publicado não muda.
+
 ## [0.23.0] - 2026-12-30
 
 ### Adicionado
