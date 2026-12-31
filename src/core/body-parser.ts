@@ -1,4 +1,6 @@
 import type { Context } from './context.ts';
+import { HttpError } from './errors.ts';
+import { kParsesEmpty } from './symbols.ts';
 import { isJsonContentType, mediaType } from '../utils/content-type.ts';
 import { parseJson, ProtoPoisoningError, type ProtoPoisoning, scrubParsed } from '../utils/safe-json.ts';
 
@@ -8,6 +10,12 @@ import { parseJson, ProtoPoisoningError, type ProtoPoisoning, scrubParsed } from
  * pelo contrato da rota, como o JSON.
  */
 export type BodyParser = (raw: Buffer, ctx: Context) => unknown;
+
+/**
+ * @internal Recusa de um parser nativo (F-52), com status próprio. Não é exportada pela API pública: o erro de um parser
+ * do usuário, mesmo um `HttpError`, continua virando 400 `INVALID_BODY`.
+ */
+export class NativeParserError extends HttpError {}
 
 /**
  * Lê e parseia o body: JSON nativo e os `parsers` do app (F-12), respeitando `limit` em bytes. O app chama antes dos
@@ -64,11 +72,12 @@ export function bodyReader(
 
   async function readWith(ctx: Context, parser: BodyParser): Promise<void> {
     const raw = await readRaw(ctx);
-    if (raw.length === 0) return;
+    if (raw.length === 0 && !(kParsesEmpty in parser)) return;
     let value: unknown;
     try {
       value = await parser(raw, ctx);
-    } catch {
+    } catch (err) {
+      if (err instanceof NativeParserError) throw err;
       // A mensagem do parser pode expor detalhes internos: o cliente recebe só o motivo genérico.
       ctx.throw(400, 'Invalid body', 'INVALID_BODY');
     }

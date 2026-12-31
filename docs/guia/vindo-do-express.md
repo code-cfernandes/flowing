@@ -18,7 +18,7 @@ Um guia rápido para quem tem uma API em Express e quer experimentar o FlowingTS
 | `(req, res, next)`                               | `(ctx, next)`; o handler devolve o corpo da resposta ou usa `ctx.json()`                 |
 | `req.params`, `req.query`, `req.body`            | `ctx.params`, `ctx.query`, `ctx.body`, já validados e tipados pelo contrato da rota      |
 | `express.json()`                                 | Já vem ligado, com limite de tamanho (`bodyLimit`) e proteção contra prototype pollution |
-| `express.urlencoded()`                           | `parsers` com um parser de formulário ([exemplo](#formularios-urlencoded))               |
+| `express.urlencoded()`                           | `parsers` com o `urlencoded()` ([formulários](#formularios-urlencoded))                  |
 | `helmet`                                         | Headers de segurança ligados por padrão (`securityHeaders`)                              |
 | `cors`                                           | O middleware `cors({ origin })` ([diferenças](#diferencas-de-comportamento))             |
 | `express-rate-limit`                             | O middleware `rateLimit({ max, windowMs })`                                              |
@@ -153,30 +153,19 @@ CDN externo e scripts ou estilos inline pedem uma `contentSecurityPolicy` própr
 
 ### Formulários urlencoded {#formularios-urlencoded}
 
-O FlowingTS só lê JSON por padrão; o `express.urlencoded()` não tem equivalente ligado. Registre um parser em `parsers` (o corpo continua limitado pelo `bodyLimit`, com 413 acima dele). O parser abaixo mantém as chaves repetidas e descarta `__proto__`, `constructor` e `prototype`; há um exemplo executável em `examples/form-urlencoded/`.
+O FlowingTS só lê JSON por padrão. O equivalente ao `express.urlencoded()` é o `urlencoded()`, registrado em `parsers`:
 
 ```ts
-const PERIGOSAS = new Set(['__proto__', 'constructor', 'prototype']);
+import { createApp, urlencoded } from 'flowingts';
 
-/** Lê `application/x-www-form-urlencoded`: chaves repetidas viram array (`a=1&a=2` → `{ a: ['1', '2'] }`). */
-export function urlencoded(raw: Buffer): Record<string, string | string[]> {
-  const out = Object.create(null) as Record<string, string | string[]>;
-  for (const [chave, valor] of new URLSearchParams(raw.toString('utf8'))) {
-    if (PERIGOSAS.has(chave)) continue;
-    const atual = out[chave];
-    out[chave] = atual === undefined ? valor : Array.isArray(atual) ? [...atual, valor] : [atual, valor];
-  }
-  return out;
-}
-
-createApp({ parsers: { 'application/x-www-form-urlencoded': urlencoded } });
+createApp({ parsers: { 'application/x-www-form-urlencoded': urlencoded() } });
 ```
 
-::: warning Formulários e CSRF
-O navegador envia formulários de outro site sem preflight. Com sessão por cookie, use o `csrf()` (veja [Segurança](./seguranca)).
-:::
+Ele mantém as chaves repetidas como array, descarta `__proto__`, `constructor` e `prototype`, limita os campos (`maxFields`, padrão 1000) e converte os valores pelo schema da rota. Não há o modo `extended`: para chaves aninhadas (`a[b]=1`), registre um parser próprio com o `qs`. Detalhes em [Formatos de entrada](./entrada#formularios-urlencoded).
 
-O FlowingTS ainda não traz um parser de formulário nativo: use o do exemplo. Para chaves aninhadas (`a[b]=1`), use o `qs`.
+::: warning Formulários e CSRF
+O navegador envia formulários de outro site sem preflight. Com sessão por cookie, use o `csrf()` (veja [Segurança](./seguranca#formularios-e-csrf)).
+:::
 
 ## Como experimentar sem arriscar a produção
 

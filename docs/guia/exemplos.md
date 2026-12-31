@@ -15,7 +15,7 @@ Projetos completos em [`examples/`](https://github.com/code-cfernandes/flowing/t
 | [Contratos em Zod](https://github.com/code-cfernandes/flowing/tree/main/examples/contracts-zod)         | `contracts.standard()`: schemas Zod como contrato, valor tratado pelo Zod, saída filtrada e OpenAPI gerado pelo Zod |
 | [Chat com SSE](https://github.com/code-cfernandes/flowing/tree/main/examples/sse-chat)                  | `ctx.sse()`, envio para todas as conexões, reconexão com `Last-Event-ID` e limpeza no `onClose`                     |
 | [OpenTelemetry com Jaeger](https://github.com/code-cfernandes/flowing/tree/main/examples/opentelemetry) | `telemetry: otel`, auto-instrumentação HTTP, spans da aplicação como filhos e logs com `traceId`                    |
-| [Formulário urlencoded](https://github.com/code-cfernandes/flowing/tree/main/examples/form-urlencoded)  | `parsers`: chaves repetidas como array, proteção contra prototype pollution e o 413 do `bodyLimit`                  |
+| [Formulário urlencoded](https://github.com/code-cfernandes/flowing/tree/main/examples/form-urlencoded)  | `urlencoded()` com schema tipado: coerção, chaves repetidas como array, `maxFields` e o 413 do `bodyLimit`          |
 | [App de usuários](https://github.com/code-cfernandes/flowing/tree/main/examples/app-users)              | CRUD, mapeamento manual, guards, CORS, rate limit, logger, herança e um serializador CSV                            |
 
 Cada exemplo separa o app (`app.ts`, sem `listen()`) do servidor (`server.ts`). O teste usa o mesmo app pelo `app.inject()`, sem rede, ou com `listen(0)` quando precisa de uma conexão real.

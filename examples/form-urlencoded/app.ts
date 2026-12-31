@@ -1,22 +1,23 @@
-import { type Context, createApp, Post, Router } from 'flowingts';
+import { type Context, createApp, Post, Router, type RouteSchemas, Type, urlencoded } from 'flowingts';
 
-const PERIGOSAS = new Set(['__proto__', 'constructor', 'prototype']);
-
-/** Lê `application/x-www-form-urlencoded`: chaves repetidas viram array (`a=1&a=2` → `{ a: ['1', '2'] }`). */
-export function urlencoded(raw: Buffer): Record<string, string | string[]> {
-  const out = Object.create(null) as Record<string, string | string[]>;
-  for (const [chave, valor] of new URLSearchParams(raw.toString('utf8'))) {
-    if (PERIGOSAS.has(chave)) continue;
-    const atual = out[chave];
-    out[chave] = atual === undefined ? valor : Array.isArray(atual) ? [...atual, valor] : [atual, valor];
-  }
-  return out;
-}
+const contato = {
+  body: Type.Object(
+    {
+      nome: Type.String({ minLength: 2 }),
+      email: Type.String({ minLength: 3 }),
+      // Tudo chega como texto: o formulário é validado com coerção, como a query.
+      idade: Type.Optional(Type.Integer({ minimum: 0 })),
+      novidades: Type.Boolean({ default: false }),
+      assuntos: Type.Array(Type.String(), { default: [] }),
+    },
+    { additionalProperties: false },
+  ),
+} satisfies RouteSchemas;
 
 @Router('/contato')
 export class ContatoRoutes {
-  @Post('/')
-  enviar(ctx: Context) {
+  @Post('/', contato)
+  enviar(ctx: Context<typeof contato>) {
     return { recebido: ctx.body };
   }
 }
@@ -24,6 +25,7 @@ export class ContatoRoutes {
 export function buildApp(options: { bodyLimit?: number } = {}) {
   return createApp({
     ...options,
-    parsers: { 'application/x-www-form-urlencoded': urlencoded },
+    // O parser vale para o app inteiro. Com sessão por cookie, use também o `csrf()`.
+    parsers: { 'application/x-www-form-urlencoded': urlencoded({ maxFields: 50 }) },
   }).mount(ContatoRoutes);
 }

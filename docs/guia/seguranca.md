@@ -72,6 +72,8 @@ createApp({
   ```
 
   Com `token: true`, o middleware cria o cookie `__Host-csrf` (legível pelo JS, `SameSite=Strict`) e o expõe em `ctx.state.csrfToken`; o cliente o devolve no header `X-CSRF-Token`. Rotas GET nunca devem alterar estado.
+
+  <a id="formularios-e-csrf"></a>**Formulários HTML:** o navegador envia um `<form>` de outro site sem preflight. Registrar o [`urlencoded()`](./entrada#formularios-urlencoded) vale para o app inteiro, e a coerção faz o formulário satisfazer schemas tipados: uma rota com sessão por cookie que só esperava JSON passa a precisar do `csrf()`. O `csrf({ token: true })` recusa um `<form>` puro, porque o token só é aceito no header `X-CSRF-Token`, que um formulário não envia: para formulários sem JavaScript, use o `csrf()` por origem. Em `app.use()`, o `csrf()` roda depois da leitura do body; em `app.beforeBody()`, recusa antes dela.
 - **Atrás de proxy:** `ctx.ip`, `ctx.host` e `ctx.protocol` usam o socket e o `Host` por padrão. Com `trustProxy: 1` (o número de proxies à frente do app) ou `true` (toda a cadeia), passam a usar o `X-Forwarded-For`, o `-Host` e o `-Proto`. Só ligue isso atrás de um proxy que reescreve esses headers, porque o cliente pode forjá-los.
 - **`allowedHosts`:** com `allowedHosts: ['api.exemplo.com', '*.exemplo.dev']`, qualquer outro `Host` recebe 400. Protege contra host header injection e DNS rebinding. Um host sem porta aceita qualquer porta; com porta (`'api.exemplo.com:8443'`), exige a porta exata.
 - **Links absolutos** (reset de senha, redirects): prefira uma URL base da configuração em vez do host pedido pelo cliente.

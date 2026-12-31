@@ -146,6 +146,7 @@ export interface AppOptions {
   /**
    * Parsers de body por tipo de mídia (F-12), além do JSON nativo:
    * `createApp({ parsers: { 'application/yaml': (raw) => YAML.parse(raw.toString('utf8')) } })`.
+   * Para formulários, use o parser nativo: `{ 'application/x-www-form-urlencoded': urlencoded() }` (F-52).
    * O `bodyLimit` e a proteção contra prototype pollution valem para todos, e o contrato da rota valida o resultado.
    * Atenção: tipos que o navegador envia sem preflight (`application/x-www-form-urlencoded`, `text/plain`) abrem
    * espaço para CSRF; use o `csrf()` em rotas com sessão por cookie.
