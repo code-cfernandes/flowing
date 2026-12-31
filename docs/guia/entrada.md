@@ -147,3 +147,4 @@ createApp({
 - Se o parser lançar (ou não devolver um objeto), a resposta é 400 `INVALID_QUERY`, sem expor a mensagem.
 - O `queryMaxKeys` vale só para o parser padrão: com um parser próprio, os limites são dele (`parameterLimit`, `depth`, `arrayLimit` no `qs`).
 - O contrato `query` da rota valida o objeto aninhado normalmente.
+- Com qualquer um dos parsers, o `ctx.query` montado pelo framework não tem protótipo (nem os objetos aninhados): `?toString=a` é uma chave como outra, mas `ctx.query.hasOwnProperty` não existe. Para saber se um parâmetro veio, use `Object.hasOwn(ctx.query, 'nome')`. Com Standard Schema (Zod, Valibot, ArkType), vale o objeto que o validador devolver.

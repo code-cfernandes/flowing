@@ -9,6 +9,17 @@ e a _patch_ só com correções.
 
 ## [Não lançado]
 
+## [0.26.0] - 2026-12-31
+
+### Corrigido
+
+- **`?toString=a` punha uma função herdada em `ctx.query` (B-17):** nomes de membro de `Object.prototype` (`toString`, `valueOf`, `hasOwnProperty` e outros) viravam um array com a função herdada, e um handler que tratava os valores como string podia responder 500. A validação também lia o membro herdado: um campo opcional com um desses nomes dava 400 mesmo ausente (no TypeBox, no Zod e com `queryParser`), e um obrigatório do tipo `Type.Unknown()` passava sem ser enviado. Agora são chaves comuns.
+  - **Atenção, muda o protótipo:** o `ctx.query` montado pelo framework (sem schema ou com TypeBox), inclusive o de um `queryParser` e seus objetos aninhados, não tem mais protótipo. Com Standard Schema, vale o objeto que o validador devolver.
+    - `ctx.query.hasOwnProperty(...)` deixa de existir: use `Object.hasOwn(ctx.query, ...)`.
+    - `` `${ctx.query}` `` e `String(ctx.query)` lançam `TypeError` em vez de dar `[object Object]`.
+    - `assert.deepStrictEqual(ctx.query, { a: '1' })` falha, pois compara o protótipo: use `{ ...ctx.query }`.
+    - `JSON.stringify`, `Object.keys`, spread e desestruturação não mudam.
+
 ## [0.25.0] - 2026-12-31
 
 ### Adicionado
@@ -748,7 +759,8 @@ Primeira versão pública.
 - Node.js 22 ou superior.
 - TypeScript 5.2 ou superior, com decorators padrão (TC39), sem `experimentalDecorators`.
 
-[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.25.0...HEAD
+[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.26.0...HEAD
+[0.26.0]: https://github.com/code-cfernandes/flowing/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/code-cfernandes/flowing/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/code-cfernandes/flowing/compare/v0.23.2...v0.24.0
 [0.23.2]: https://github.com/code-cfernandes/flowing/compare/v0.23.1...v0.23.2

@@ -9,12 +9,14 @@ export type ParsedQuery = Record<string, string | string[]>;
  * Converte `URLSearchParams` em objeto (B-07):
  * - chaves repetidas viram array (`?tag=a&tag=b` → `{ tag: ['a', 'b'] }`);
  * - `__proto__`, `constructor` e `prototype` são descartadas (S-08);
- * - pares além de `maxKeys` são ignorados (S-06).
+ * - pares além de `maxKeys` são ignorados (S-06);
+ * - o objeto não tem protótipo, para `?toString=a` ser uma chave comum e um campo ausente não ser lido como o membro
+ *   herdado de `Object.prototype` (B-17).
  *
  * Usa `URLSearchParams` (WHATWG) em vez do `node:querystring`, que é legado.
  */
 export function parseQuery(params: URLSearchParams, maxKeys = DEFAULT_MAX_QUERY_KEYS): ParsedQuery {
-  const out: ParsedQuery = {};
+  const out = Object.create(null) as ParsedQuery;
   let count = 0;
   for (const [key, value] of params) {
     if (count++ >= maxKeys) break;
@@ -40,7 +42,8 @@ function dropUnsafe(value: unknown, seen: WeakSet<object>, depth: number): unkno
   if (seen.has(value) || depth > 32) return undefined;
   seen.add(value);
   if (Array.isArray(value)) return value.map((v) => dropUnsafe(v, seen, depth + 1));
-  const out: Record<string, unknown> = {};
+  // Sem protótipo em todos os níveis, como no parser padrão (B-17).
+  const out = Object.create(null) as Record<string, unknown>;
   for (const key of Object.keys(value)) {
     if (UNSAFE_KEYS.has(key)) continue;
     out[key] = dropUnsafe((value as Record<string, unknown>)[key], seen, depth + 1);
