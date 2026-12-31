@@ -492,7 +492,7 @@ request id → onRequest (observação) → Host → headers de segurança → h
 - **Sem `app.beforeBody()`:** uma comparação de tamanho por requisição, sem Promise, closure ou campo novo no `Context`.
 - **Com ele:** a mesma cadeia pré-compilada dos globais (`compileChain`), tendo a leitura do body como terminal.
 - **Fases do erro:** ganham um prefixo opcional, `middleware`/`guard` (beforeBody) antes de `validation` (body).
-- **Recusa com corpo pendente:** se a etapa lança e o corpo declarado não chegou inteiro, a resposta leva `Connection: close` (só HTTP/1.x). A decisão é adiada uma volta do event loop, porque uma recusa imediata acontece antes de o parser do Node entregar o corpo que veio no mesmo pacote dos headers.
+- **Recusa com corpo pendente:** se a etapa lança e o corpo declarado não chegou inteiro, a resposta leva `Connection: close` (só HTTP/1.x; no HTTP/2, o Node já fecha o stream cujo corpo ninguém começou a ler). A decisão é adiada uma volta do event loop, porque uma recusa imediata acontece antes de o parser do Node entregar o corpo que veio no mesmo pacote dos headers.
 - **Testes:** `test/features/before-body.test.ts` e `test/core/invariants.test.ts`.
 
 ## Prazo do handler (F-54)
@@ -510,3 +510,11 @@ request id → onRequest (observação) → Host → headers de segurança → h
 - **Exceção:** as respostas que o próprio `close()` encerra ao cancelar o `ctx.signal` (SSE) não são esperadas.
 - **Limite:** o prazo do `close()` (`closeAllConnections`) continua cortando todos os sockets.
 - **Testes:** `test/features/shutdown.test.ts` e a suíte `test/integration/` (`pnpm test:integration`).
+
+## HTTP/2 em servidor próprio, com `app.callback()` (F-34)
+
+- **Recusa de corpo num ponto só:** `stopReceiving(ctx)` (`core/runtime/connection.ts`), usado pelo 413, pelo upload e pelo `beforeBody`. No HTTP/1.x, `Connection: close`; no HTTP/2, `stream.destroy()` quando o `res.stream` emite `finish`, o que envia `RST_STREAM(NO_ERROR)` e mantém a sessão. O `finish` do `res` do modo compat não serve: só dispara quando o stream fecha.
+- **Headers de conexão:** só com `httpVersionMajor === 2`, o `setHeader` e o `appendHeader` da resposta os ignoram (funções compartilhadas, com os originais guardados num símbolo). O `writeHead()` não é coberto.
+- **Última barreira:** o `fail()` do `RequestHandler` não lança; se não conseguir enviar a resposta, ele a destrói.
+- **Conexão:** o `Context` guarda `remoteAddress` e `encrypted` na criação, porque o `req.socket` do modo compat some com o stream.
+- **Testes:** `test/features/http2-authority.test.ts` e `test/features/http2-callback.test.ts`.

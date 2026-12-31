@@ -11,6 +11,7 @@ import { lateSendOf } from '../deadline.ts';
 import { kHooks, kMultipart, kPhase, kRoute, kRouted } from '../symbols.ts';
 import { parseTraceparent } from '../../utils/trace-context.ts';
 import { Context } from '../context.ts';
+import { ignoreConnectionHeaders, stopReceiving } from './connection.ts';
 import type { FrameworkRoutes } from '../registry/framework-routes.ts';
 import type { RouteRegistry } from '../registry/registry.ts';
 import { problem, sendError, sendProblem } from '../response/pipeline.ts';
@@ -126,7 +127,9 @@ export class RequestHandler {
 
     return (req, res) => {
       const started = observer.watching ? performance.now() : -1;
-      if (server.closing) res.setHeader('Connection', 'close');
+      // HTTP/2 (F-34): antes de qualquer header da aplicação. Lá não há `Connection: close`; o GOAWAY faz esse papel.
+      if (req.httpVersionMajor === 2) ignoreConnectionHeaders(res, this.core.log);
+      else if (server.closing) res.setHeader('Connection', 'close');
       res.on('close', onClose);
       const incoming = header ? req.headers[header] : undefined;
       // Sem X-Request-Id aceito, o traceId de um `traceparent` válido vira o id: logs e traces com a mesma chave.
@@ -165,8 +168,15 @@ export class RequestHandler {
 
   private fail(err: unknown, req: http.IncomingMessage, res: http.ServerResponse, id: string): void {
     this.core.log.error({ err, reqId: id, method: req.method, url: req.url }, 'unhandled error while handling request');
-    if (!res.headersSent) res.statusCode = 500;
-    if (!res.writableEnded) res.end();
+    try {
+      if (!res.headersSent) res.statusCode = 500;
+      if (!res.writableEnded) res.end();
+      // Um `end()` que já lançou deixa a resposta encerrada sem nada enviado (HTTP/2 com header proibido, F-34).
+      else if (!res.headersSent) res.destroy();
+    } catch (endError) {
+      this.core.log.error({ err: endError, reqId: id }, 'could not send the error response; destroying it');
+      res.destroy();
+    }
   }
 
   /** Cadeia global compilada; refeita só quando `app.use()` acrescenta um middleware. */
@@ -237,7 +247,7 @@ export class RequestHandler {
       // Uma recusa imediata chega aqui antes de o parser do Node entregar um corpo que veio no mesmo pacote dos
       // headers: uma volta no event loop separa esse corpo (mantém o keep-alive) do que ainda está a caminho.
       await new Promise<void>((resolve) => setImmediate(resolve));
-      if (!ctx.res.headersSent && bodyPending(ctx.req)) ctx.res.setHeader('Connection', 'close');
+      if (!ctx.res.headersSent && bodyPending(ctx.req)) stopReceiving(ctx);
     }
     throw err;
   }

@@ -272,6 +272,8 @@ export class Context<S extends RouteSchemas | string = RouteSchemas> {
   private memoHost: string | undefined;
   private memoHostname: string | undefined;
   private memoProtocol: 'http' | 'https' | undefined;
+  /** Só no HTTP/2 (F-34): o `req.socket` do modo compat some com o stream, antes do `onResponse`. */
+  private peer: { readonly remoteAddress: string | undefined; readonly encrypted: boolean | undefined } | undefined;
   /**
    * Um arquivo do upload, já recebido e validado pelo contrato `files` (F-46). Com `required: true`, nunca é
    * `undefined`. Para campos com `maxCount` maior que 1, use `files()`.
@@ -421,6 +423,10 @@ export class Context<S extends RouteSchemas | string = RouteSchemas> {
     this.target = splitRequestTarget(req.url);
     this.path = this.target.pathname;
     this.id = id ?? opts.id ?? '';
+    if (req.httpVersionMajor === 2) {
+      const socket = req.socket as { remoteAddress?: string; encrypted?: boolean };
+      this.peer = { remoteAddress: socket.remoteAddress, encrypted: socket.encrypted };
+    }
   }
 
   /**
@@ -428,7 +434,11 @@ export class Context<S extends RouteSchemas | string = RouteSchemas> {
    * ser ligado atrás de um proxy que reescreve esse header (S-09).
    */
   get ip(): string {
-    return pickForwarded(this.req.headers['x-forwarded-for'], this.opts.trustProxy ?? false) ?? this.req.socket.remoteAddress ?? '';
+    return (
+      pickForwarded(this.req.headers['x-forwarded-for'], this.opts.trustProxy ?? false) ??
+      (this.peer ?? this.req.socket).remoteAddress ??
+      ''
+    );
   }
 
   /**
@@ -458,7 +468,7 @@ export class Context<S extends RouteSchemas | string = RouteSchemas> {
       this.memoProtocol =
         forwarded === 'https' || forwarded === 'http'
           ? forwarded
-          : (this.req.socket as { encrypted?: boolean }).encrypted
+          : (this.peer ?? (this.req.socket as { encrypted?: boolean })).encrypted
             ? 'https'
             : 'http';
     }
@@ -468,7 +478,8 @@ export class Context<S extends RouteSchemas | string = RouteSchemas> {
   /**
    * Certificado do cliente (mTLS, F-36), lido no primeiro acesso. Vem da conexão TLS (`tls.requestCert`) ou,
    * com `trustProxy` e `clientCertHeader`, do header do proxy. `undefined` se não houver certificado ou se o
-   * header for inválido (neste caso, com um aviso no log). Verifique `authorized` antes de confiar nele.
+   * header for inválido (neste caso, com um aviso no log). Verifique `authorized` antes de confiar nele. No HTTP/2,
+   * a conexão já não está acessível no `onResponse`: leia antes, se for usar lá.
    */
   get clientCertificate(): ClientCertificate | undefined {
     if (this.memoClientCert === null) {

@@ -9,6 +9,17 @@ e a _patch_ só com correções.
 
 ## [Não lançado]
 
+## [0.26.1] - 2026-12-31
+
+### Corrigido
+
+Num servidor `http2` próprio com `app.callback()` (F-34). O HTTP/1.1 não muda.
+
+- **Recusa com o corpo lido em parte deixava o stream aberto:** no 413 (JSON, `urlencoded()`, `multipart()` e upload), o cliente recebia a resposta, mas o stream não fechava no servidor, o `onResponse` não rodava e o encerramento esperava por ele. Agora, depois de escrever a resposta, o stream é encerrado com `RST_STREAM(NO_ERROR)`; a sessão e os outros streams continuam.
+- **Header de conexão definido pela aplicação podia derrubar o processo:** `Keep-Alive`, `Transfer-Encoding`, `Upgrade` e outros (comuns ao repassar headers de outro serviço) faziam o Node lançar no envio, com `uncaughtException`. No HTTP/2, `Connection`, `Keep-Alive`, `Proxy-Connection`, `Transfer-Encoding`, `Upgrade` e `HTTP2-Settings` passam a ser ignorados no `setHeader` e no `appendHeader`, com log `debug`. Pelo `writeHead(status, headers)`, o Node ainda lança, e só aquele stream é encerrado.
+- **`ctx.ip` vazio e `ctx.protocol` como `http` no `onResponse`**, mesmo em TLS. O `ctx.clientCertificate` continua lido sob demanda: para usá-lo no `onResponse`, leia antes.
+- **`UnsupportedWarning` do Node** nas recusas do framework que pediam `Connection: close`.
+
 ## [0.26.0] - 2026-12-31
 
 ### Corrigido
@@ -759,7 +770,8 @@ Primeira versão pública.
 - Node.js 22 ou superior.
 - TypeScript 5.2 ou superior, com decorators padrão (TC39), sem `experimentalDecorators`.
 
-[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.26.0...HEAD
+[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.26.1...HEAD
+[0.26.1]: https://github.com/code-cfernandes/flowing/compare/v0.26.0...v0.26.1
 [0.26.0]: https://github.com/code-cfernandes/flowing/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/code-cfernandes/flowing/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/code-cfernandes/flowing/compare/v0.23.2...v0.24.0
