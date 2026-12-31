@@ -46,7 +46,7 @@ await app.listen({ port: 3000 });
 
 - **Node.js 22+**
 - **TypeScript 5.2+**, com decorators **padrão**. **Não** use `experimentalDecorators` nem `emitDecoratorMetadata`: se estiverem ligados, o FlowingTS lança um erro dizendo como corrigir. Por isso ele não convive no mesmo projeto com bibliotecas que exigem decorators legados (NestJS, TypeORM…).
-- ESM (`"type": "module"`).
+- ESM (`"type": "module"`) ou CommonJS, pelo `require()` de módulos ESM (Node.js 22.12+).
 
 ```bash
 pnpm add flowingts
@@ -60,6 +60,8 @@ O `tsconfig.json` mínimo e os detalhes estão em [Instalação](https://code-cf
 pnpm install
 pnpm test            # node:test + tsx
 pnpm test:coverage   # com limites mínimos de cobertura
+pnpm test:integration # servidor real e processo filho, fora do `pnpm test`
+pnpm test:examples   # os exemplos de examples/
 pnpm typecheck
 pnpm check           # lint + formatação (Biome); pnpm format corrige a formatação
 pnpm build           # dist/

@@ -29,7 +29,7 @@ createApp()
   | ---------------------------- | ----------------------------------------------------------------------------------- |
   | Path (`/:id(^\\d+)`)         | `/{id}`                                                                             |
   | `params`, `query`, `headers` | `parameters`, com `required`                                                        |
-  | `body`                       | `requestBody` em JSON                                                               |
+  | `body`                       | `requestBody` em JSON; `multipart/form-data` nas rotas com `files`                  |
   | `response`                   | uma resposta por status, com os `contentType` declarados                            |
   | Erros                        | resposta `default` com o schema `ProblemDetails`; com `formatError`, só a descrição |
   | Classe e método              | `tags` e `operationId` (`UserRoutes.getUser`)                                       |

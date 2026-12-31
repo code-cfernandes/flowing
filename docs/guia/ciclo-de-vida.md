@@ -62,8 +62,6 @@ await app.listen({
 ### Planos futuros
 
 - **HTTP/2** (com fallback para HTTP/1.1 via ALPN). Ainda não é suportado pelo `listen()`. O modo de compatibilidade do Node muda partes do ciclo de vida: o shutdown usa GOAWAY, e não `Connection: close`; não existem `requestTimeout` nem `headersTimeout`; os limites de streams precisam de padrão seguro. Por isso, entra numa versão própria. Num servidor próprio com `http2` em modo compat (`app.callback()`), o `:authority` vale como o host, e um `Host` diferente dele recebe 400 `INVALID_HOST`. Até lá, o proxy à frente pode falar HTTP/2 com o cliente e HTTP/1.1 com o app.
-- **mTLS:** certificado do cliente (`requestCert`) e `ctx.clientCertificate`.
-
 ## Encerramento gracioso
 
 **Encerramento gracioso, sem código.** Com `listen()`, um SIGINT ou SIGTERM faz o app parar de aceitar conexões, esperar as requisições em andamento (com prazo) e sair com código 0:
@@ -79,6 +77,7 @@ createApp({
 });
 ```
 
+- **O que o `close()` espera:** as requisições em andamento, inclusive uma resposta já escrita que o cliente ainda está lendo (um download grande com `ctx.send(Buffer)`, por exemplo), até o prazo; depois dele, as conexões restantes são cortadas. Conexões ociosas fecham logo, e o SSE é encerrado sem espera; NDJSON e `Readable` recebem o cancelamento pelo `ctx.signal` ([streaming](./estaticos-e-streaming#ctx-signal-e-encerramento)). Chamado no código, `app.close(ms)` define o prazo (10 s por padrão), e `app.close(0)` corta na hora.
 - **Segundo sinal:** força a saída com código 1 (o Ctrl+C duplo). Um erro no `onShutdown` também sai com 1.
 - **Vários apps no mesmo processo:** compartilham um único listener por sinal e fecham todos juntos.
 - **Limpeza:** os listeners são removidos no `close()`, então testes com vários `listen(0)` não acumulam listeners. O `inject()` e o `callback()` não registram nada.

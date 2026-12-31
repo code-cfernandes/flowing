@@ -44,8 +44,8 @@ class AdminRoutes {
 
 ```
 beforeBody (middlewares → guards) → leitura do body
-        → globais → mount.middlewares → @Middlewares (classe → método) → rota manual.middlewares
-        → mount.guards → @Guards (classe → método) → rota manual.guards
+        → globais → group.middlewares → mount.middlewares → @Middlewares (classe → método) → rota manual.middlewares
+        → group.guards → mount.guards → @Guards (classe → método) → rota manual.guards
         → validação → handler
 ```
 

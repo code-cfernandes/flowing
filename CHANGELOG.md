@@ -9,6 +9,10 @@ e a _patch_ só com correções.
 
 ## [Não lançado]
 
+### Corrigido
+
+- **Documentação revisada contra a 0.23.1:** a página inicial não diz mais que CSRF, CORS e rate limit vêm ligados (são opt-in); recursos já entregues saíram de "planejados" (parser de query, validador plugável e mTLS); a referência do `createApp` ganhou `uploads`, `clientCertHeader` e `unreachableHosts`; e os guias passaram a cobrir os códigos dos limites de upload, o NDJSON entre os retornos e o que o `close()` espera. O código não muda.
+
 ## [0.23.1] - 2026-12-30
 
 ### Adicionado

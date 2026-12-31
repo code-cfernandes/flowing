@@ -1,27 +1,31 @@
 # createApp(options)
 
-| Opção             | Padrão                | Descrição                                                                                  |
-| ----------------- | --------------------- | ------------------------------------------------------------------------------------------ |
-| `bodyLimit`       | `1048576`             | Tamanho máximo do body JSON, em bytes                                                      |
-| `queryMaxKeys`    | `1000`                | Máximo de pares lidos da query string                                                      |
-| `queryParser`     | —                     | Parser de query próprio, como o `qs`, para sintaxes aninhadas                              |
-| `parsers`         | —                     | Parsers de body por tipo de mídia, além do JSON                                            |
-| `contracts`       | `contracts.native()`  | O motor dos contratos: `contracts.standard()` para Zod, Valibot e ArkType                  |
-| `requireSchemas`  | `false`               | Exige schemas de body e de resposta no registro das rotas                                  |
-| `securityHeaders` | `'api'`               | `'api'`, `'web'`, um objeto de opções, ou `false` para desligar                            |
-| `serializers`     | —                     | Serializadores por content type, para responder em outros formatos                         |
-| `shutdown`        | SIGINT/SIGTERM, 10s   | `signals`, `timeoutMs`, `drainDelayMs`, `onShutdown`, `exit`; `false` desliga              |
-| `protoPoisoning`  | `'error'`             | Body com `__proto__`/`constructor.prototype`: `'error'` (400) ou `'remove'`                |
-| `trustProxy`      | `false`               | `true` ou o número de proxies: `ctx.ip`/`host`/`protocol` passam a usar os `X-Forwarded-*` |
-| `allowedHosts`    | qualquer host válido  | Lista de hosts (string ou RegExp); os demais recebem 400                                   |
-| `formatError`     | Problem Details       | `(problem, ctx) => corpo`, para personalizar o corpo de todos os erros                     |
-| `timeouts`        | 30s / 10s / 5s        | `requestTimeout`, `headersTimeout`, `keepAliveTimeout`, `handlerTimeout` (30s; ver abaixo) |
-| `logger`          | `consoleLogger()`     | Logger compatível com pino; `false` desliga                                                |
-| `logRequests`     | `false`               | Log de cada requisição concluída (`request completed`) ou cancelada (`request aborted`)    |
-| `telemetry`       | —                     | O `@opentelemetry/api` da aplicação: spans e métricas HTTP                                 |
-| `requestId`       | header `x-request-id` | `header`, `trustIncoming`, `generate`                                                      |
+| Opção              | Padrão                | Descrição                                                                                  |
+| ------------------ | --------------------- | ------------------------------------------------------------------------------------------ |
+| `bodyLimit`        | `1048576`             | Tamanho máximo do body JSON, em bytes                                                      |
+| `queryMaxKeys`     | `1000`                | Máximo de pares lidos da query string                                                      |
+| `queryParser`      | —                     | Parser de query próprio, como o `qs`, para sintaxes aninhadas                              |
+| `parsers`          | —                     | Parsers de body por tipo de mídia, além do JSON                                            |
+| `contracts`        | `contracts.native()`  | O motor dos contratos: `contracts.standard()` para Zod, Valibot e ArkType                  |
+| `requireSchemas`   | `false`               | Exige schemas de body e de resposta no registro das rotas                                  |
+| `securityHeaders`  | `'api'`               | `'api'`, `'web'`, um objeto de opções, ou `false` para desligar                            |
+| `serializers`      | —                     | Serializadores por content type, para responder em outros formatos                         |
+| `shutdown`         | SIGINT/SIGTERM, 10s   | `signals`, `timeoutMs`, `drainDelayMs`, `onShutdown`, `exit`; `false` desliga              |
+| `protoPoisoning`   | `'error'`             | Body com `__proto__`/`constructor.prototype`: `'error'` (400) ou `'remove'`                |
+| `trustProxy`       | `false`               | `true` ou o número de proxies: `ctx.ip`/`host`/`protocol` passam a usar os `X-Forwarded-*` |
+| `allowedHosts`     | qualquer host válido  | Lista de hosts (string ou RegExp); os demais recebem 400                                   |
+| `unreachableHosts` | `'error'`             | Rota com `host` fora do `allowedHosts`: `'error'`, `'warn'` ou `'off'`                     |
+| `clientCertHeader` | —                     | Header com o certificado de cliente repassado pelo proxy (só com `trustProxy`)             |
+| `formatError`      | Problem Details       | `(problem, ctx) => corpo`, para personalizar o corpo de todos os erros                     |
+| `timeouts`         | 30s / 10s / 5s / 30s  | `requestTimeout`, `headersTimeout`, `keepAliveTimeout`, `handlerTimeout` (ver abaixo)      |
+| `logger`           | `consoleLogger()`     | Logger compatível com pino; `false` desliga                                                |
+| `logRequests`      | `false`               | Log de cada requisição concluída (`request completed`) ou cancelada (`request aborted`)    |
+| `telemetry`        | —                     | O `@opentelemetry/api` da aplicação: spans e métricas HTTP                                 |
+| `requestId`        | header `x-request-id` | `header`, `trustIncoming`, `generate`                                                      |
 
-Métodos do app: `use()`, `beforeBody()`, `mount()`, `group()`, `static()`, `health()`, `openapi()`, `openapiDocument()`, `onRequest()`, `onError()`, `onSend()`, `onResponse()`, `onClose()`, `listen()`, `close()`, `callback()`, `inject()`, `log`. O `mount()` devolve um `MountedGroup`, com os verbos do mapeamento manual e os mesmos métodos do app, para continuar o encadeamento.
+Métodos do app: `use()`, `beforeBody()`, `mount()`, `group()`, `static()`, `health()`, `openapi()`, `openapiDocument()`, `onRequest()`, `onError()`, `onSend()`, `onResponse()`, `onClose()`, `listen()`, `reloadTLS()`, `close()`, `callback()`, `inject()`, `log`. O `mount()` devolve um `MountedGroup`, com os verbos do mapeamento manual e os mesmos métodos do app, para continuar o encadeamento.
+
+`requestTimeout`, `headersTimeout` e `keepAliveTimeout` valem nos servidores do `listen()`. O Node confere os dois primeiros a cada 30 s (`connectionsCheckingInterval`), então o corte pode acontecer até 30 s depois do prazo.
 
 `timeouts.handlerTimeout` é o prazo, em ms, para o **handler assíncrono começar a responder**; `0` desliga. Estourado, o app loga `handler timed out`, responde 503 `HANDLER_TIMEOUT` e cancela o `ctx.signal` (`code: 'TIMEOUT'`). Refine com `@Timeout(ms)` na classe ou no método, ou com a opção `timeout` do `group()`, do `mount()` e da rota manual; vale o primeiro definido, do mais específico para o mais externo: rota manual, método, classe, `mount()`, `group()` (o interno vence), app. Aceita inteiros de `0` a `2147483647`.
 
