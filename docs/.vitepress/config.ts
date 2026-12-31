@@ -40,7 +40,7 @@ const guideGroups: { text: string; items: GuideItem[] }[] = [
     items: [
       { text: 'Rotas e composição', link: '/guia/rotas' },
       { text: 'Schemas', link: '/guia/schemas' },
-      { text: 'Formatos de entrada', link: '/guia/entrada' },
+      { text: 'Formatos de entrada', link: '/guia/entrada', badge: '0.24' },
       { text: 'Upload de arquivos', link: '/guia/uploads', badge: '0.23' },
       { text: 'Respostas e o ctx', link: '/guia/respostas' },
       { text: 'Middlewares e guards', link: '/guia/middlewares-e-guards', badge: '0.22' },
@@ -60,7 +60,7 @@ const guideGroups: { text: string; items: GuideItem[] }[] = [
   {
     text: 'Produção',
     items: [
-      { text: 'Segurança', link: '/guia/seguranca', badge: '0.23' },
+      { text: 'Segurança', link: '/guia/seguranca', badge: '0.24' },
       { text: 'Ciclo de vida, testes e HTTPS', link: '/guia/ciclo-de-vida', badge: '0.21' },
       { text: 'Deploy', link: '/guia/deploy', badge: '0.23' },
     ],

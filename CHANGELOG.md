@@ -9,6 +9,17 @@ e a _patch_ só com correções.
 
 ## [Não lançado]
 
+## [0.24.0] - 2026-12-31
+
+### Adicionado
+
+- **Parser de formulário nativo (F-52):** `urlencoded()`, desligado até ser registrado: `createApp({ parsers: { 'application/x-www-form-urlencoded': urlencoded() } })`. Chaves repetidas viram array, o objeto não tem protótipo, `maxFields` (padrão 1000) recusa com 413 `TOO_MANY_FIELDS` antes de decodificar e um `charset` diferente de `utf-8`/`us-ascii` recebe 415 `UNSUPPORTED_CHARSET`. Com TypeBox, o formulário é validado com coerção, como a query; o body JSON continua estrito. O OpenAPI não muda. Apps sem o parser e parsers próprios não mudam.
+
+### Segurança
+
+- **O parser de formulário publicado nos guias e no exemplo tinha custo quadrático:** quem o copiou deve trocá-lo pelo `urlencoded()`. O `[...atual, valor]` recopiava o array a cada repetição da chave (80 KB de `a&a&a…` ocupavam o event loop por segundos). Trocar por `push` não basta no Node 26: o próprio `URLSearchParams` é quadrático com nomes sem `=`, o que o parser nativo contorna.
+- **CSRF:** registrar um parser de formulário vale para o app inteiro. Com sessão por cookie, use o `csrf()`.
+
 ## [0.23.2] - 2026-12-30
 
 ### Corrigido
@@ -721,7 +732,8 @@ Primeira versão pública.
 - Node.js 22 ou superior.
 - TypeScript 5.2 ou superior, com decorators padrão (TC39), sem `experimentalDecorators`.
 
-[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.23.2...HEAD
+[Não lançado]: https://github.com/code-cfernandes/flowing/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/code-cfernandes/flowing/compare/v0.23.2...v0.24.0
 [0.23.2]: https://github.com/code-cfernandes/flowing/compare/v0.23.1...v0.23.2
 [0.23.1]: https://github.com/code-cfernandes/flowing/compare/v0.23.0...v0.23.1
 [0.23.0]: https://github.com/code-cfernandes/flowing/compare/v0.22.1...v0.23.0

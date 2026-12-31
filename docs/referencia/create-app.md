@@ -5,7 +5,7 @@
 | `bodyLimit`        | `1048576`             | Tamanho máximo do body JSON, em bytes                                                      |
 | `queryMaxKeys`     | `1000`                | Máximo de pares lidos da query string                                                      |
 | `queryParser`      | —                     | Parser de query próprio, como o `qs`, para sintaxes aninhadas                              |
-| `parsers`          | —                     | Parsers de body por tipo de mídia, além do JSON                                            |
+| `parsers`          | —                     | Parsers de body por tipo de mídia, além do JSON; para formulários, `urlencoded()`          |
 | `contracts`        | `contracts.native()`  | O motor dos contratos: `contracts.standard()` para Zod, Valibot e ArkType                  |
 | `requireSchemas`   | `false`               | Exige schemas de body e de resposta no registro das rotas                                  |
 | `securityHeaders`  | `'api'`               | `'api'`, `'web'`, um objeto de opções, ou `false` para desligar                            |
@@ -35,5 +35,7 @@ Métodos do app: `use()`, `beforeBody()`, `mount()`, `group()`, `static()`, `hea
 **503 não significa que nada aconteceu:** o JavaScript não interrompe o handler. Um `POST` que ignora o `ctx.signal` pode gravar depois de o cliente receber o erro, e uma nova tentativa duplica a operação. Passe o `ctx.signal` adiante, configure o timeout do driver e use chave de idempotência. O prazo libera a resposta, não a conexão do banco.
 
 `beforeBody({ middlewares, guards })` registra o que roda **antes** da leitura do body, com pelo menos uma das duas opções (veja [Antes do body](../guia/middlewares-e-guards#antes-do-body-beforebody)). Chamadas se somam na ordem.
+
+`urlencoded({ maxFields })` é o parser nativo de `application/x-www-form-urlencoded`, desligado até ser registrado em `parsers`; `maxFields` (padrão `1000`) precisa ser um inteiro positivo, ou o app falha na criação. Veja [Formulários urlencoded](../guia/entrada#formularios-urlencoded).
 
 O body só é lido como JSON quando o `Content-Type` é `application/json` ou `application/*+json`.

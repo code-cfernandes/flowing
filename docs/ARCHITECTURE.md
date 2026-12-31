@@ -458,6 +458,17 @@ graph LR
 **Regra aprendida pela terceira vez:** o que vive enquanto a resposta está em andamento conta como "longa duração"
 para o V8. Um download de 64 KB atravessa várias coletas rápidas.
 
+## Formulários urlencoded (F-52)
+
+- **`core/urlencoded.ts`:** o parser nativo `urlencoded()`, registrado em `parsers` como qualquer outro (F-12), sem
+  opção nova no app. Conta os campos no `Buffer` antes de decodificar e monta um objeto sem protótipo.
+- **`kFiles` como marca de formulário:** o parser o define com um mapa vazio compartilhado, e a validação usa a coerção
+  que já valia para o upload. O `Context` não ganhou campo, e `ctx.files()` continua devolvendo `[]`.
+- **Contrato interno com o `body-parser.ts`:** `NativeParserError` mantém o status (413, 415), enquanto o erro de um
+  parser do usuário continua virando 400; a marca `kParsesEmpty` entrega também o corpo vazio.
+- **`URLSearchParams` do Node é quadrático com nomes sem `=`** (`a&a&a…`; 500 mil em 3,4 s na 26.13): o parser
+  acrescenta o `=` antes de decodificar.
+
 ## Etapa antes do body (F-53)
 
 ```
